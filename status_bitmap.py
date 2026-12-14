@@ -62,7 +62,7 @@ def status_image(px, colors, message, hint, *, controls=False, active=False, lim
     else:
         advance = sum(normal.getmetrics())
         header = 0 if message is None else max(px(22), sum(bold.getmetrics())+px(8))
-    button_width = max(px(35), round(normal.getlength('상세'))+px(12)) if controls else 0
+    button_width = max(px(35), round(normal.getlength('详情'))+px(12)) if controls else 0
     reserved = 2*button_width+px(8) if controls else 0
     title_width = round(bold.getlength(message or ''))+2*pad+reserved if header else 0
     width = min(max_width, max(title_width, round(max(map(normal.getlength, lines)))+2*pad, 1))
@@ -77,7 +77,7 @@ def status_image(px, colors, message, hint, *, controls=False, active=False, lim
             title = title[:-1]
         draw.text((pad if toast else px(7), header//2), title, fill=colors['text'], font=bold, anchor='lm')
     if controls:
-        for i, (name, label) in enumerate((('cancel', '취소'), ('detail', '상세')), 1):
+        for i, (name, label) in enumerate((('cancel', '取消'), ('detail', '详情')), 1):
             right = width-px(3)-(i-1)*(button_width+px(3))
             left = right-button_width
             top, bottom = px(3), header-px(3)

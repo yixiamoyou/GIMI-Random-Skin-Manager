@@ -83,7 +83,7 @@ class App:
         )
 
         self.status = tk.StringVar(
-            value="Mods 폴더를 지정해 주세요."
+            value="请指定 Mods 文件夹。"
         )
 
         self.current = tk.StringVar()
@@ -168,8 +168,8 @@ class App:
         if self.mods_path.get():
             self.refresh()
         self.root.withdraw()
-        if not any(marker in self.status.get() for marker in ("디버그 복구","폴더 작업 복구")):
-            self.status.set("실행 중 · F9 / F11" if self.manager else "실행 중 · 설정에서 Mods 폴더 선택")
+        if not any(marker in self.status.get() for marker in ("调试恢复","文件夹操作恢复")):
+            self.status.set("运行中 · F9 / F11" if self.manager else "运行中 · 请在设置中选择 Mods 文件夹")
 
     def prepare_live_detector(self):
         if self.live_detector is None:
@@ -180,8 +180,8 @@ class App:
         if self.busy: return
         if not self.database:
             messagebox.showwarning(
-                "데이터베이스 없음",
-                "먼저 Mods 폴더를 검색해 주세요."
+                "无数据库",
+                "请先扫描 Mods 文件夹。"
             )
             return
 
@@ -201,7 +201,7 @@ class App:
         ).pack(anchor="w")
 
         path_frame = ttk.LabelFrame(
-            main, text="GIMI Mods 폴더", padding=10
+            main, text="GIMI Mods 文件夹", padding=10
         )
         path_frame.pack(fill="x", pady=12)
 
@@ -212,19 +212,19 @@ class App:
 
         ttk.Button(
             main,
-            text="캐릭터별 스킨 설정",
+            text="按角色皮肤设置",
             command=self.open_skin_settings
         ).pack(fill="x", pady=(0, 8))
 
         ttk.Button(
             path_frame,
-            text="폴더 선택",
+            text="选择文件夹",
             command=self.choose_folder
         ).pack(side="left", padx=5)
 
         ttk.Button(
             path_frame,
-            text="새로고침",
+            text="刷新",
             command=self.refresh
         ).pack(side="left")
 
@@ -233,7 +233,7 @@ class App:
 
         left = ttk.LabelFrame(
             body,
-            text="수동 파티원",
+            text="手动队伍成员",
             padding=10
         )
         left.pack(side="left", fill="both", expand=True)
@@ -248,7 +248,7 @@ class App:
 
         right = ttk.LabelFrame(
             body,
-            text="수동 온필드 캐릭터",
+            text="手动场上角色",
             padding=10
         )
         right.pack(
@@ -268,73 +268,73 @@ class App:
         ttk.Label(
             right,
             text=
-                "F9: 온필드 캐릭터 랜덤 변경\n"
-                "F11: 파티 전체 랜덤 변경\n"
-                "F10: 게임 모델 리로드",
+                "F9：随机更换场上角色皮肤"
+                "F11：随机更换整队皮肤"
+                "F10：重载游戏模型",
             wraplength=300,
             justify="left"
         ).pack(anchor="w", pady=12)
 
         random_frame = ttk.LabelFrame(
-            main, text="랜덤 스킨", padding=10
+            main, text="随机皮肤", padding=10
         )
         random_frame.pack(fill="x", pady=10)
 
         ttk.Button(
             random_frame,
-            text="수동 온필드 랜덤",
+            text="手动场上随机",
             command=self.random_current
         ).pack(side="left", expand=True, fill="x", padx=6)
 
         ttk.Button(
             random_frame,
-            text="수동 파티 랜덤",
+            text="手动队伍随机",
             command=self.random_party
         ).pack(side="left", expand=True, fill="x")
 
         restore = ttk.LabelFrame(
-            main, text="기본 스킨 복구", padding=10
+            main, text="恢复默认皮肤", padding=10
         )
         restore.pack(fill="x")
 
         ttk.Button(
             restore,
-            text="전체",
+            text="全部",
             command=lambda: self.restore("default", "all")
         ).pack(side="left", expand=True, fill="x")
 
         ttk.Button(
             restore,
-            text="파티원",
+            text="队伍成员",
             command=lambda: self.restore("default", "party")
         ).pack(side="left", expand=True, fill="x", padx=4)
 
         ttk.Button(
             restore,
-            text="온필드",
+            text="场上",
             command=lambda: self.restore("default", "current")
         ).pack(side="left", expand=True, fill="x")
 
         preferred = ttk.LabelFrame(
-            main, text="선호 스킨 복구", padding=10
+            main, text="恢复首选皮肤", padding=10
         )
         preferred.pack(fill="x", pady=8)
 
         ttk.Button(
             preferred,
-            text="전체",
+            text="全部",
             command=lambda: self.restore("preferred", "all")
         ).pack(side="left", expand=True, fill="x")
 
         ttk.Button(
             preferred,
-            text="파티원",
+            text="队伍成员",
             command=lambda: self.restore("preferred", "party")
         ).pack(side="left", expand=True, fill="x", padx=4)
 
         ttk.Button(
             preferred,
-            text="온필드",
+            text="场上",
             command=lambda: self.restore("preferred", "current")
         ).pack(side="left", expand=True, fill="x")
 
@@ -355,7 +355,7 @@ class App:
     def choose_folder(self):
         if self.busy: return
         path = filedialog.askdirectory(
-            title="GIMI Mods 폴더 선택"
+            title="选择 GIMI Mods 文件夹"
         )
 
         if path:
@@ -365,11 +365,11 @@ class App:
     def refresh(self):
         if getattr(self,"overlay_model",None) and self.overlay_model.debug_skins:
             if self.database:self.mods_path.set(str(self.database.mods_path))
-            self.status.set("디버그 모드를 먼저 종료하세요.");return
+            self.status.set("请先退出调试模式。");return
         if self.busy: return
         try:
             old_path=self.database.mods_path.resolve() if self.database else None
-            if not self.mods_path.get().strip():raise ValueError("Mods 폴더를 선택하세요")
+            if not self.mods_path.get().strip():raise ValueError("请选择 Mods 文件夹")
             db = SkinDatabase(self.mods_path.get(), names_file=names_file(),
                               database_file=user_file("skin_database.json"))
             chars = db.scan()
@@ -397,7 +397,7 @@ class App:
                 if markers:
                     try:
                         selected,_=party_change(self.manager,self.overlay_model,list(markers),'debug_off');recovered_debug=len(selected);recovered_ids=set(selected)
-                    except Exception as exc:self.status.set(f'이전 디버그 복구 실패 · 디버그 모두 종료 필요: {exc}');return
+                    except Exception as exc:self.status.set(f'上次调试恢复失败 · 需全部退出调试：{exc}');return
             if self.manager.scope.restricted:
                 plan=self.manager.scope.prepare(refresh=True)
                 self.manager.scope.execute(plan)
@@ -436,14 +436,14 @@ class App:
             self.save_config()
 
             self.status.set(
-                f"검색 완료: 캐릭터 {len(names)}명"+(f" · 디버그 복구 {recovered_debug}명 (F10 필요)" if recovered_debug else "")
-                +(f" · Traveler 판별 보류 {db.unresolved_traveler_skins}개" if db.unresolved_traveler_skins else "")
-                +(" · 중단된 폴더 작업 복구 완료 (F10 필요)" if db.recovered_transaction else "")
-                +(" · 스킨 적용 범위 동기화 (F10 필요)" if scope_changes else "")
+                f"扫描完成：角色 {len(names)}人"+(f" · 调试恢复 {recovered_debug} 人（需 F10）" if recovered_debug else "")
+                +(f" · 旅行者判定暂停 {db.unresolved_traveler_skins}个" if db.unresolved_traveler_skins else "")
+                +(" · 已恢复中断的文件夹操作（需 F10）" if db.recovered_transaction else "")
+                +(" · 皮肤应用范围已同步（需 F10）" if scope_changes else "")
             )
 
         except Exception as e:
-            self.status.set(f"검색 오류: {e}")
+            self.status.set(f"扫描错误：{e}")
 
     def get_party_names(self):
         indices = self.party_list.curselection()
@@ -464,11 +464,11 @@ class App:
             name = self.current.get()
 
             if not name:
-                raise ValueError("온필드 캐릭터를 선택하세요.")
+                raise ValueError("请选择场上角色。")
 
             return [name]
 
-        raise ValueError("잘못된 작업 범위입니다.")
+        raise ValueError("无效的操作范围。")
 
     def run_operation(self, mode, scope):
         if self.busy:
@@ -476,14 +476,14 @@ class App:
 
         if not self.manager:
             messagebox.showwarning(
-                "경로 필요", "Mods 폴더를 먼저 지정하세요."
+                "需要路径", "请先指定 Mods 文件夹。"
             )
             return
 
         if self.config.get("require_game_foreground", True):
             if not self.game.is_game_foreground():
                 self.status.set(
-                    "원신이 최상위 창이 아니므로 작업을 취소했습니다."
+                    "原神不是前台窗口，已取消操作。"
                 )
                 return
 
@@ -495,7 +495,7 @@ class App:
             targets = self.get_targets(scope)
 
             if not targets:
-                raise ValueError("작업 대상이 없습니다.")
+                raise ValueError("没有操作对象。")
 
             if mode == "random":
                 result = self.manager.random_many(targets)
@@ -505,26 +505,26 @@ class App:
 
             elif mode == "default":
                 self.manager.default_many(targets)
-                summary = "기본 스킨 복구 완료"
+                summary = "默认皮肤已恢复"
 
             elif mode == "preferred":
                 self.manager.preferred_many(targets)
-                summary = "선호 스킨 복구 완료"
+                summary = "首选皮肤已恢复"
 
             else:
-                raise ValueError("알 수 없는 작업입니다.")
+                raise ValueError("未知操作。")
 
             if self.manager.scope.restricted:
                 self.overlay.refresh_content()
                 if not any(self.manager.scope.applies(cid) for cid in targets):
-                    self.status.set(summary+' · 선택 저장')
+                    self.status.set(summary+' · 已保存选择')
                     return
 
             # Do not send reload if game lost foreground.
             if self.config.get("require_game_foreground", True):
                 if not self.game.is_game_foreground():
                     raise RuntimeError(
-                        "작업 후 원신이 비활성화되어 리로드를 중단했습니다."
+                        "操作后原神失去焦点，已停止重载。"
                     )
 
             send_f10()
@@ -532,16 +532,16 @@ class App:
             self.save_reload_state(*reload_snapshot(self.manager))
 
             self.status.set(
-                summary + " / F10 입력 전송 완료 (게임 리로드 확인 필요)"
+                summary + " / F10 输入已发送（需在游戏内确认重载）"
             )
 
         except Exception as e:
             messagebox.showerror(
-                "작업 오류",
-                f"{e}\n\n폴더 상태와 로그를 확인하세요."
+                "操作错误",
+                f"{e}\n\n请检查文件夹状态与日志。"
             )
 
-            self.status.set("작업이 실패했습니다.")
+            self.status.set("操作失败。")
 
         finally:
             self.busy = False
@@ -569,11 +569,11 @@ class App:
         self.publish_party_sync(self.party_sync,now)
 
     def publish_party_sync(self,job,now,*,result=None):
-        phase=result or ('갱신 중 · 재시도' if job.retrying else '갱신 중')
-        message=f'{phase} · {int(now-job.started)}초'
-        detail=job.last_result or '아직 완료된 시도가 없습니다.'
+        phase=result or ('更新中 · 重试' if job.retrying else '更新中')
+        message=f'{phase} · {int(now-job.started)}秒'
+        detail=job.last_result or '还没有已完成的尝试。'
         hint=job.waiting_for
-        if job.last_result and (result is not None or (job.future is None and hint=='오른쪽 파티 HUD를 확인합니다.')):
+        if job.last_result and (result is not None or (job.future is None and hint=='正在确认右侧队伍 HUD。')):
             hint=job.last_result
         presentation=(message,hint,detail,result is None)
         if job.shown!=presentation:
@@ -597,18 +597,18 @@ class App:
     def cancel_party_sync(self):
         job=getattr(self,'party_sync',None)
         if job is not None and not job.stopped:
-            self.finish_party_sync(job,time.monotonic(),'갱신 취소')
+            self.finish_party_sync(job,time.monotonic(),'取消更新')
 
     def run_party_sync_attempt(self,job,foreground,executables,manager,delay,attempt,deadline):
         if delay:job.cancelled.wait(delay)
         job.check_cancel()
         if not window_matches(foreground):
-            return '게임 창 활성화 대기'
+            return '等待游戏窗口激活'
         detector=self.prepare_live_detector()
         job.check_cancel()
         remaining=deadline-time.monotonic()
         if remaining<=0:
-            return 'OCR 준비 시간 초과'
+            return 'OCR 准备超时'
         evidence=self.field_evidence(attempt) if hasattr(self,'field_worker') else None
         return execute_live(detector,manager,executables,'party',None,
                             observe_only=True,foreground_meta=foreground,event=attempt,
@@ -633,9 +633,9 @@ class App:
             self.overlay.end_status_capture()
             attempt=job.attempt
             try:
-                job.last_result=(attempt.get('reason') or future.result()).removeprefix('취소: ')
+                job.last_result=(attempt.get('reason') or future.result()).removeprefix('已取消：')
                 if attempt.get('reason_code')=='hud_layout':
-                    job.waiting_for='오른쪽 파티 HUD가 보이면 갱신을 계속합니다.'
+                    job.waiting_for='右侧队伍 HUD 可见时将继续更新。'
                 if (now<job.deadline and attempt.get('outcome')=='observed'
                         and attempt.get('verified') and attempt.get('party')):
                     if window_matches(attempt['meta']):
@@ -651,17 +651,17 @@ class App:
                             reference,reason=zero
                             if reason:
                                 label=' · '+reason
-                                if reference:label+=' · 화살표·숫자 대비 추적 가능'
+                                if reference:label+=' · 可追踪箭头·数字对比'
                             elif reference:
-                                mode='정확 흰색' if reference.color_mode=='exact' else '근접 흰색'
-                                label=' · 번호판 보정 '+mode
-                        self.finish_party_sync(job,now,'파티 갱신 완료'+label+(' · F10 적용 대기' if changes else ''))
+                                mode='精确白色' if reference.color_mode=='exact' else '近似白色'
+                                label=' · 号码牌校正 '+mode
+                        self.finish_party_sync(job,now,'队伍更新完成'+label+(' · 待 F10 应用' if changes else ''))
                         return
-                    job.last_result='저장 전 게임 창 또는 해상도 변경'
+                    job.last_result='保存前游戏窗口或分辨率发生变化'
             except CancelledError:
-                job.last_result='인식 중단'
+                job.last_result='识别中断'
             except Exception as exc:
-                job.last_result=f'파티 갱신 오류 · {exc}'
+                job.last_result=f'队伍更新错误 · {exc}'
             if attempt.get('hud_ready') and not job.retrying:
                 job.retrying=True
                 job.deadline=now+WAIT_SECONDS
@@ -670,25 +670,25 @@ class App:
             if not job.retrying and job.attempt.get('hud_ready'):
                 job.retrying=True
                 job.deadline+=WAIT_SECONDS
-                job.last_result='첫 파티 인식 시간 초과'
+                job.last_result='首次队伍识别超时'
             else:
                 if future is not None and not future.done() and not job.last_result:
-                    job.last_result='진행 중인 확인의 제한 시간 초과'
-                self.finish_party_sync(job,now,'파티 갱신 실패' if job.retrying else '갱신 실패 · 대기 시간 초과')
+                    job.last_result='进行中的确认超时'
+                self.finish_party_sync(job,now,'队伍更新失败' if job.retrying else '更新失败 · 等待超时')
                 return
         if job.future is None and now>=job.next_check:
             job.next_check=now+CHECK_INTERVAL
             executables=tuple(self.config['game_executables'])
             foreground=foreground_game(executables)
             if not self.manager or self.busy:
-                job.waiting_for='Mods와 다른 작업 종료 대기'
+                job.waiting_for='等待 Mods 与其他操作结束'
             elif self.overlay_model.debug_skins:
-                job.waiting_for='디버그 모드 종료 대기'
+                job.waiting_for='等待调试模式结束'
             elif ((self.settings_window is not None and self.settings_window.winfo_exists())
                   or self.overlay.popup or (self.overlay.editor and self.overlay.editor.winfo_exists())):
-                job.waiting_for='설정 또는 이미지 편집 창이 닫히기를 기다리는 중'
+                job.waiting_for='等待设置或图片编辑窗口关闭'
             elif foreground is None:
-                job.waiting_for='게임 창이 활성화되어 있지 않습니다. 게임으로 돌아가면 계속합니다.'
+                job.waiting_for='游戏窗口未激活，回到游戏后将继续。'
                 if not job.focus_requested and own_foreground():
                     job.focus_requested=True
                     try:
@@ -696,7 +696,7 @@ class App:
                     except Exception as exc:
                         if not job.last_result:job.last_result=str(exc)
             else:
-                job.waiting_for='오른쪽 파티 HUD를 확인합니다.'
+                job.waiting_for='正在确认右侧队伍 HUD。'
                 job.attempt={}
                 self.busy=True
                 try:
@@ -706,7 +706,7 @@ class App:
                 except Exception as exc:
                     self.busy=False
                     self.overlay.end_status_capture()
-                    job.last_result=f'화면 확인 실패 · {exc}'
+                    job.last_result=f'画面确认失败 · {exc}'
                     job.next_check=now+RETRY_INTERVAL
         self.publish_party_sync(job,now)
 
@@ -714,7 +714,7 @@ class App:
     def field_evidence(event):
         def receive(image,meta,hud,detector):
             try:event['field_calibration']=calibrate_field(image,meta,hud,detector)
-            except (ValueError,RuntimeError):event['field_calibration']=(None,'번호판 좌표 확인 실패')
+            except (ValueError,RuntimeError):event['field_calibration']=(None,'号码牌坐标确认失败')
         return receive
 
     def save_field_reference(self,event,members):
@@ -736,7 +736,7 @@ class App:
         try:self.track_field_input()
         except (OSError,RuntimeError,ValueError,tk.TclError) as exc:
             self.field_handled=self.field_input
-            self.overlay.field_notice(f'온필드 추적 보류 · {exc}')
+            self.overlay.field_notice(f'场上追踪暂停 · {exc}')
         finally:self.root.after(8,self.poll_field_input)
 
     def track_field_input(self):
@@ -748,32 +748,32 @@ class App:
             if not future.done():
                 if request is not None and request is not self.field_handled and now>=request.time+HUD_REQUEST_WINDOW:
                     self.field_handled=request
-                    if started is request:self.overlay.field_notice('온필드 유지 · 번호판 확인 시간 초과')
+                    if started is request:self.overlay.field_notice('保持场上 · 号码牌确认超时')
                 return
             self.field_work=None
             if started is request and request is not self.field_handled and manager is self.manager:
                 self.field_handled=request
                 if members!=tuple(self.saved_field_members()) or session is not self.field_session:return
                 if now>=request.time+HUD_REQUEST_WINDOW:
-                    self.overlay.field_notice('온필드 유지 · 번호판 확인 시간 초과')
+                    self.overlay.field_notice('保持场上 · 号码牌确认超时')
                     return
                 try:result=future.result()
                 except CancelledError:return
                 except Exception as exc:
-                    self.overlay.field_notice(f'온필드 유지 · HUD 확인 실패 · {exc}')
+                    self.overlay.field_notice(f'保持场上 · HUD 确认失败 · {exc}')
                     return
                 if result is None:
-                    self.overlay.field_notice('온필드 유지 · 번호판 미확인')
+                    self.overlay.field_notice('保持场上 · 未确认号码牌')
                     return
                 slot,source,meta=result
                 if not window_matches(meta) or request is not self.field_input:return
                 if time.monotonic()>=request.time+HUD_REQUEST_WINDOW:
-                    self.overlay.field_notice('온필드 유지 · 번호판 확인 시간 초과')
+                    self.overlay.field_notice('保持场上 · 号码牌确认超时')
                     return
                 reference,_,previous,reason=session
                 self.field_session=(reference,members,slot,reason)
                 if slot!=request.slot and slot==previous and self.overlay_model.tracked_active==members[slot-1]:
-                    self.overlay.field_notice(f'온필드 유지 · {request.slot}번 요청 · HUD {slot}번')
+                    self.overlay.field_notice(f'保持场上 · {request.slot}号请求 · HUD {slot}号')
                 else:
                     self.reflect_field_input(request,members,slot,meta,source)
                 return
@@ -789,12 +789,12 @@ class App:
         members=tuple(self.saved_field_members())
         if not members or request.slot>len(members):
             self.field_handled=request
-            if not members:self.overlay.field_notice('온필드 추적 대기 · ↻로 파티를 먼저 확인해 주세요.')
+            if not members:self.overlay.field_notice('等待场上追踪 · 请先用 ↻ 确认队伍。')
             return
         session=self.field_session
         if not (session and session[0] and session[1]==members and session[0].window==window_stamp(meta)):
             self.field_handled=request
-            self.overlay.field_notice('온필드 추적 대기 · ↻로 파티 HUD 위치를 확인해 주세요.')
+            self.overlay.field_notice('等待场上追踪 · 请用 ↻ 确认队伍 HUD 位置。')
             return
         def stale():
             return request is not self.field_input or session is not self.field_session
@@ -814,8 +814,8 @@ class App:
         def notice():
             if request is self.field_input and cid==model.tracked_active:
                 elapsed=round((time.monotonic()-request.time)*1000)
-                observed=f' · {request.slot}번 요청, HUD {slot}번' if slot!=request.slot else ''
-                self.overlay.field_notice(f'온필드 · {ko_name(self.database,cid)} · {source}{observed} · {elapsed} ms')
+                observed=f' · {request.slot}号请求，HUD {slot}号' if slot!=request.slot else ''
+                self.overlay.field_notice(f'场上 · {ko_name(self.database,cid)} · {source}{observed} · {elapsed} ms')
         self.root.after_idle(notice)
 
     def start_live(self,scope,timestamp,timer=False):
@@ -826,27 +826,27 @@ class App:
             self.live_pending.clear()
             if timer:
                 self.finish_timer('stopped')
-                if message:message='타이머 재시도 대기 · '+message
+                if message:message='定时器等待重试 · '+message
             if message and not quiet:action_status(self,message,keep_closed=keep_closed)
 
         if timer and not self.config.get('global_random_enabled'):
             skip(None);return
         if self.overlay_model.debug_skins:
-            skip("디버그 모드를 종료한 뒤 F9/F11을 사용하세요.");return
+            skip("请退出调试模式后再使用 F9/F11。");return
         if (self.settings_window is not None and self.settings_window.winfo_exists()) or self.overlay.popup:
-            skip("스킨 설정 창을 닫은 뒤 F9/F11을 사용하세요.")
+            skip("请关闭皮肤设置窗口后再使用 F9/F11。")
             return
         if self.busy or not self.manager or time.monotonic()-timestamp>5.0:
             reason='busy' if self.busy else 'manager_not_ready' if not self.manager else 'stale_event'
-            skip({'busy':'다른 작업 진행 중','manager_not_ready':'Mods 초기화되지 않음','stale_event':'단축키 대기 시간 초과'}[reason])
+            skip({'busy':'其他操作进行中','manager_not_ready':'Mods 未初始化','stale_event':'热键等待超时'}[reason])
             return
         executables=tuple(self.config["game_executables"])
         foreground=foreground_game(executables)
         if not foreground:
-            skip("원신이 활성 창이 아닙니다.")
+            skip("原神不是活动窗口。")
             return
         if self.overlay.editor and self.overlay.editor.winfo_exists():
-            skip('대표 이미지 편집을 닫아 주세요.');return
+            skip('请关闭代表图编辑。');return
         manual_f9=scope=='current' and not timer
         field_input=getattr(self,'field_input',None)
         if (manual_f9 and field_input and field_input.hwnd==foreground['hwnd']
@@ -899,7 +899,7 @@ class App:
                 reference,members,slot,_=field_session
                 if found:=read_field(reference,executables,slot,time.monotonic()+.027,stale_field):
                     effective_active=members[slot-1]
-                    event['field_source']=found[1]+' 추적'
+                    event['field_source']=found[1]+' 追踪'
             detector=None if stored_apply or effective_active is not None else self.prepare_live_detector()
             keyboard=WindowsKeyboard()
             event['initial_keys']=keyboard.blocked_keys()
@@ -925,7 +925,7 @@ class App:
     def process_hotkey_events(self):
         try:self._process_hotkey_events()
         except Exception as exc:
-            self.status.set(f'입력 처리 오류 · {exc}')
+            self.status.set(f'输入处理错误 · {exc}')
         finally:
             try:self.root.after(16,self.process_hotkey_events)
             except tk.TclError:pass
@@ -948,25 +948,25 @@ class App:
                         cid,skin=next(iter(selected.items()))
                         detail=f'{cid} · {display_skin(self.database,cid,skin)}'
                     else:
-                        detail=f'{kind} {len(selected)}명 변경' if selected else '스킨 적용 범위 갱신'
-                    if event.get('skipped'):detail+=f" · 유지 {len(event['skipped'])}명"
-                    if event.get('used_saved_party'):detail='저장 파티 · '+detail
-                    if event.get('used_saved_active'):detail='저장 온필드 · '+detail
-                    if event.get('party_auto_refreshed'):detail+=' · 파티 갱신'
-                    if event.get('migoto_assisted'):detail+=' · 3DMigoto 보조'
-                    if event.get('fast_switches'):detail+=f" · 패키지 {len(event['fast_switches'])}명 전환"
-                    short=f'{detail} · F10 전송'
+                        detail=f'{kind} {len(selected)}人已更换' if selected else '皮肤应用范围已更新'
+                    if event.get('skipped'):detail+=f" · 保留 {len(event['skipped'])}人"
+                    if event.get('used_saved_party'):detail='已保存队伍 · '+detail
+                    if event.get('used_saved_active'):detail='已保存场上 · '+detail
+                    if event.get('party_auto_refreshed'):detail+=' · 队伍已更新'
+                    if event.get('migoto_assisted'):detail+=' · 3DMigoto 辅助'
+                    if event.get('fast_switches'):detail+=f" · 皮肤包 {len(event['fast_switches'])}人已切换"
+                    short=f'{detail} · 已发送 F10'
                 elif outcome=='reload_uncertain':
-                    short='폴더 변경 완료 · 게임에서 F10 확인'
+                    short='文件夹更改完成 · 请在游戏内确认 F10'
                 else:
                     short=event.get('reason') or message
                     if event.get('party_auto_refreshed') and event.get('verified'):
-                        short='파티 갱신 · '+short
+                        short='队伍更新 · '+short
                 if timer:
-                    prefix='타이머' if outcome in TIMER_COMPLETED else '타이머 재시도 대기'
+                    prefix='定时器' if outcome in TIMER_COMPLETED else '定时器等待重试'
                     short=prefix+' · '+short
                 elif self.live_scope=='current' and (source:=event.get('field_source')):
-                    label={'ocr':'OCR 확인','cache':'기존 HUD 캐시','portrait':'초상화 확인','migoto':'OCR 확인'}.get(source,source)
+                    label={'ocr':'OCR 确认','cache':'现有 HUD 缓存','portrait':'头像确认','migoto':'OCR 确认'}.get(source,source)
                     short=label+' · '+short
                 if not quiet:action_status(self,short,keep_closed=keep_closed)
                 if event.get('verified'):
@@ -978,15 +978,15 @@ class App:
                             self.remember_field_active(event['on_field'])
                         self.save_field_reference(event,tuple(self.saved_field_members()))
                     except OSError:
-                        if not quiet:action_status(self,short+' · 파티 저장 실패',keep_closed=keep_closed)
+                        if not quiet:action_status(self,short+' · 队伍保存失败',keep_closed=keep_closed)
                 if event.get('committed') or event.get('fast_switches'):
                     try:record_applied(self.database,event['selected'] if event.get('committed') else {},
                                        reloaded=event.get('reloaded_skins'),pack_variants=event.get('fast_switches'),
                                        pack_digests=event.get('pack_digests'))
                     except Exception:
-                        if not quiet:action_status(self,short+' · 적용 기록 저장 실패',keep_closed=keep_closed)
+                        if not quiet:action_status(self,short+' · 应用记录保存失败',keep_closed=keep_closed)
             except Exception as exc:
-                if not quiet:action_status(self,f'실시간 작업 오류: {exc}',keep_closed=keep_closed)
+                if not quiet:action_status(self,f'实时操作错误：{exc}',keep_closed=keep_closed)
             finally:
                 self.live_future=None
                 self.busy=False
@@ -1011,19 +1011,19 @@ class App:
                 # Preparation has not determined whether this will need F10.
                 held=[]
             message={
-                'modifier_wait':(' + '.join(held)+' 키를 떼면 적용합니다.' if held else '입력 상태 확인 중…'),
-                'live_verification':'최신 게임 화면 확인 중…',
-                'party_refresh':'새 파티 편성 확인 중…',
-                'skin_plan':'스킨 변경 준비 중…',
-                'folder_transaction':'스킨 폴더 변경 중…',
-                'reload':'게임에 F10 전송 중…',
-                'fast_switch':'빠른 전환 키 전송 중…',
-            }.get(phase,'현재 파티 확인 중…' if self.live_scope=='party' else '온필드 확인 중…')
+                'modifier_wait':(' + '.join(held)+' 键后应用。' if held else '正在确认输入状态…'),
+                'live_verification':'正在确认最新游戏画面…',
+                'party_refresh':'正在确认新队伍编成…',
+                'skin_plan':'正在准备皮肤更改…',
+                'folder_transaction':'正在更改皮肤文件夹…',
+                'reload':'正在向游戏发送 F10…',
+                'fast_switch':'正在发送快速切换键…',
+            }.get(phase,'正在确认当前队伍…' if self.live_scope=='party' else '正在确认场上角色…')
             if held:
-                notice=(' + '.join(held)+' 키를 떼면 적용합니다.',
-                        '키가 풀리면 오른쪽 파티 HUD를 다시 확인합니다.' if phase=='modifier_wait_hud'
-                        else '스킨 후보와 현재 게임 화면을 확인 중입니다.' if preparing
-                        else '준비 완료 · 키 해제 대기 중')
+                notice=(' + '.join(held)+' 键后应用。',
+                        '按键释放后将重新确认右侧队伍 HUD。' if phase=='modifier_wait_hud'
+                        else '正在确认皮肤候选与当前游戏画面。' if preparing
+                        else '准备完成 · 等待按键释放')
                 if event.get('modifier_notice')!=notice:
                     event['modifier_notice']=notice
                     self.overlay.skin_modifier_status(*notice)
@@ -1060,7 +1060,7 @@ class App:
                         if quiet or keep_closed:self.overlay.end_status_capture(quiet=True)
                         else:self.overlay.end_status_capture()
                         if value[2]:self.finish_timer('stopped')
-                    if not quiet:action_status(self,f'입력 처리 오류: {exc}',keep_closed=keep_closed)
+                    if not quiet:action_status(self,f'输入处理错误：{exc}',keep_closed=keep_closed)
         except queue.Empty:
             pass
 
@@ -1091,7 +1091,7 @@ class App:
                 self.current_combo['values']=names
                 if self.current.get() not in names:self.current.set(names[0] if names else '')
             except Exception as exc:
-                self.status.set(f'Mods 자동 갱신 보류 · {exc}')
+                self.status.set(f'暂停 Mods 自动刷新 · {exc}')
             finally:self.busy=False
             return
         if (self.busy or self.live_pending.is_set() or not self.manager or self.overlay_model.debug_skins
@@ -1124,7 +1124,7 @@ class App:
     def create_fast_switch_pack(self,cid):
         if not self.overlay_allowed():return
         if self.overlay_model.debug_skins:
-            self.status.set('디버그 모드를 먼저 종료하세요.')
+            self.status.set('请先退出调试模式。')
             return
         names=pack_names(self.manager.db.data['characters'][cid])
         self.overlay.create_package_dialog(cid,names)
@@ -1133,10 +1133,10 @@ class App:
         before=self.config.get('package_only',False)
         value=bool(value)
         if value==before:
-            if done:done('설정을 저장했습니다.')
+            if done:done('设置已保存。')
             return
-        if self.busy or self.live_pending.is_set():raise ValueError('다른 작업이 진행 중입니다.')
-        if value and self.overlay_model.debug_skins:raise ValueError('디버그 모드를 먼저 종료하세요.')
+        if self.busy or self.live_pending.is_set():raise ValueError('其他操作正在进行中。')
+        if value and self.overlay_model.debug_skins:raise ValueError('请先退出调试模式。')
         old_seconds=self.random_timer_seconds()
         old_due=getattr(self,'global_due',None)
         self.config['package_only']=value
@@ -1151,7 +1151,7 @@ class App:
         if self.config.get('global_random_enabled'):
             self.global_due=time.monotonic()+self.random_timer_seconds()
         if not value or self.manager is None:
-            if done:done('설정을 저장했습니다.')
+            if done:done('设置已保存。')
             return
         manager=self.manager
         changes=OverlayModel()
@@ -1174,14 +1174,14 @@ class App:
                 restore()
                 try:self.save_config()
                 except (OSError,ValueError):pass
-                message=f'전체 패키지 선택 실패 · {exc}'
+                message=f'全选皮肤包失败 · {exc}'
                 self.status.set(message)
                 if done:done(message)
                 return
             self.overlay_model.previous.update(changes.previous)
             self.overlay_model.pending.update(changes.pending)
-            summary=f'패키지 한정 변경 · {len(selected)}명 패키지 선택'
-            if issues:summary+=f' · 확인 필요 {len(issues)}명'
+            summary=f'仅限皮肤包 · {len(selected)} 人皮肤包已选择'
+            if issues:summary+=f' · 需要确认 {len(issues)}人'
             self.status.set(summary)
             self.overlay.refresh_content()
             if done:done(summary)
@@ -1191,8 +1191,8 @@ class App:
 
     def start_pack_job(self,action,*,cid=None,overwrite=None,progress,done):
         if self.busy or self.live_pending.is_set() or self.manager is None:
-            raise ValueError('Mods 경로와 진행 중인 작업을 확인해 주세요.')
-        if self.overlay_model.debug_skins:raise ValueError('디버그 모드를 먼저 종료하세요.')
+            raise ValueError('请检查 Mods 路径与进行中的操作。')
+        if self.overlay_model.debug_skins:raise ValueError('请先退出调试模式。')
         manager=self.manager
         control=PackBatchControl()
         ids=tuple(manager.db.data['characters']) if cid is None else (cid,)
@@ -1204,15 +1204,15 @@ class App:
         def work():
             if action=='delete':
                 count,pending,recovery=delete_packages(manager,control=control,progress=report)
-                return f'스킨 패키지 {count}개 삭제',bool(count),pending,recovery
+                return f'皮肤包 {count}个已删除',bool(count),pending,recovery
             built,skipped,pending,recovery=build_packages(manager,ids,bulk=cid is None,
                     overwrite={cid:overwrite} if overwrite else None,control=control,progress=report)
             if cid is not None:
                 count,excluded=built[cid]
-                label=f'스킨 {count}개 패키지 {"덮어쓰기" if overwrite else "제작"} 완료'
-                if excluded:label+=f' · 호환 제외 {excluded}개'
+                label=f'皮肤 {count}个皮肤包 {"覆盖" if overwrite else "制作"} 完成'
+                if excluded:label+=f' · 不兼容排除 {excluded}个'
             else:
-                label=f'스킨 패키지 {len(built)}개 제작 · 건너뜀 {len(skipped)}명'
+                label=f'皮肤包 {len(built)}个已制作 · 跳过 {len(skipped)}人'
             return label,bool(built),pending,recovery
 
         self.busy=True
@@ -1236,15 +1236,15 @@ class App:
                 if changed:
                     self.overlay_model.pending.update(pending)
                     self.refresh()
-                if pending:label+=' · 적용은 F10'
-                if recovery:label+=f' · 보관 폴더 {len(recovery)}개'
+                if pending:label+=' · 应用请按 F10'
+                if recovery:label+=f' · 保留文件夹 {len(recovery)}个'
             except CancelledError:
-                label='취소됨 · 이전 상태로 복구했습니다.'
+                label='已取消 · 已恢复到之前状态。'
             except PackCompatibilityError as exc:
                 label=str(exc)
                 detail=exc.details
             except Exception as exc:
-                label=f'스킨 패키지 작업 중단 · {exc}'
+                label=f'皮肤包操作已中断 · {exc}'
             self.status.set(label)
             done(label,detail)
 
@@ -1283,7 +1283,7 @@ class App:
         if action=='focus':
             self.navigation_mode='character'
             self.overlay.focus_for_mouse()
-            self.status.set('캐릭터 전환 상태')
+            self.status.set('角色切换模式')
         elif action=='reload':
             if getattr(self,'config',{}).get('overlay_hide_status_hotkeys',False):
                 self.overlay_reload(explicit=True,keep_closed=True)
@@ -1293,7 +1293,7 @@ class App:
                 self.overlay.reopen()
             else:
                 self.navigation_mode='character' if self.navigation_mode=='window' else 'window'
-            self.status.set('창 전환 상태' if self.navigation_mode=='window' else '캐릭터 전환 상태')
+            self.status.set('窗口切换模式' if self.navigation_mode=='window' else '角色切换模式')
         elif action in ('back','next'):
             if self.overlay.stage==0 or self.navigation_mode=='window':
                 self.overlay.step(-1 if action=='back' else 1)
@@ -1325,11 +1325,11 @@ class App:
         try:
             value=choose_skin(self.manager,self.overlay_model,cid,action,skin)
             applies=self.manager.scope.applies(cid)
-            self.status.set(f'{cid}: {display_skin(self.database,cid,value)} · '+('적용 대기' if applies else '선택 저장 · 게임은 기본 스킨'))
+            self.status.set(f'{cid}: {display_skin(self.database,cid,value)} · '+('待应用' if applies else '已保存选择 · 游戏内为默认皮肤'))
             try:record_applied(self.database,{cid:value})
-            except Exception as exc:self.status.set(f"폴더 변경 완료 · 기록 저장 실패: {exc}")
+            except Exception as exc:self.status.set(f"文件夹更改完成 · 记录保存失败：{exc}")
         except Exception as exc:
-            self.status.set(f'변경 중단: {exc}');self.busy=False;self.overlay.refresh_content();return
+            self.status.set(f'更改已中断：{exc}');self.busy=False;self.overlay.refresh_content();return
         if reload and applies:self._begin_overlay_reload()
         else:self.busy=False;self.overlay.refresh_content(cid)
         return True
@@ -1340,7 +1340,7 @@ class App:
         packages=pack_names(info or {})
         names=[name for name in packages if name not in info['excluded_skins']]
         if not names:
-            if packages:self.status.set('Collection에서 스킨 패키지의 제외를 해제해 주세요.')
+            if packages:self.status.set('请在收藏中取消皮肤包的排除。')
             return
         target=PACK_NAME if PACK_NAME in names else names[0]
         if self.overlay.party_pack_selected(cid,self.overlay.skin(cid)):
@@ -1363,19 +1363,19 @@ class App:
             try:selected,enable,issues=future.result()
             except Exception as exc:
                 self.busy=False
-                self.status.set(f'파티 패키지 변경 중단 · {exc}')
+                self.status.set(f'队伍皮肤包更改已中断 · {exc}')
                 return
             if not selected:
                 self.busy=False
-                self.status.set(issues[0] if issues else '파티에 적용할 스킨 패키지가 없습니다.')
+                self.status.set(issues[0] if issues else '没有可应用到队伍的皮肤包。')
                 return
             self.overlay_model.previous.update(changes.previous)
             self.overlay_model.pending.update(changes.pending)
             needs_reload=any(manager.scope.applies(cid) for cid in changes.pending)
             self.overlay.refresh_content()
-            status=f'파티 패키지 {"켜기" if enable else "끄기"} · {len(selected)}명'
+            status=f'队伍皮肤包 {"开启" if enable else "关闭"} · {len(selected)}人'
             if issues:status+=f' · {issues[0]}'
-            self.status.set(status+(' · 적용 대기' if needs_reload else ' · 선택 저장'))
+            self.status.set(status+(' · 待应用' if needs_reload else ' · 已保存选择'))
             if needs_reload:self._begin_overlay_reload()
             else:self.busy=False
 
@@ -1393,7 +1393,7 @@ class App:
             if operation=='delete':
                 return None,delete_skin(manager,self.overlay_model,store,cid,skin)
             if operation=='alias':
-                if manager.preview_folder(cid,skin) is None:raise ValueError('스킨 폴더를 찾을 수 없습니다.')
+                if manager.preview_folder(cid,skin) is None:raise ValueError('找不到皮肤文件夹。')
                 touch(manager.db,cid,skin,alias=alias.strip(),edited=time.time_ns())
                 return skin,[]
             return rename_skin(manager,self.overlay_model,store,cid,skin,name,alias),[]
@@ -1408,12 +1408,12 @@ class App:
             try:target,issues=future.result()
             except Exception as exc:
                 if done is not None:done(str(exc))
-                else:self.status.set(f'스킨 작업 실패 · {exc}')
+                else:self.status.set(f'皮肤操作失败 · {exc}')
                 return
             if done is not None:done(None)
             self.overlay.skin_file_changed(cid,skin,target,old_path)
-            message=f'스킨 삭제 · {skin}' if target is None else f'스킨 이름 저장 · {display_skin(self.database,cid,target)}'
-            self.status.set(message+(f' · 기록 저장 보류 · {issues[0]}' if issues else ''))
+            message=f'删除皮肤 · {skin}' if target is None else f'保存皮肤名称 · {display_skin(self.database,cid,target)}'
+            self.status.set(message+(f' · 暂停保存记录 · {issues[0]}' if issues else ''))
         self.root.after(16,finish)
         return True
 
@@ -1448,7 +1448,7 @@ class App:
     def apply_loaded_packages(self,ids,action,skin=None,*,from_settings=False):
         if self.busy or not self.manager or self.live_pending.is_set():return False
         if action not in ('random','preferred','select','previous','next','back') or (action=='select' and skin is None):
-            self.status.set('스킨 패키지 한정 · 이 작업은 적용할 수 없습니다.')
+            self.status.set('仅限皮肤包模式 · 无法执行此操作。')
             return False
         manager,overlay=self.manager,self.overlay
         entries=manager.db.data['characters']
@@ -1457,7 +1457,7 @@ class App:
                   and cid not in self.overlay_model.pending
                   and is_pack_name(entries.get(cid,{}).get('overlay_reloaded_skin')))
         if not ids:
-            self.status.set('전환 가능한 패키지 없음 · 적용 대기 상태라면 F10을 눌러 주세요.')
+            self.status.set('没有可切换的皮肤包 · 若处于待应用状态请按 F10。')
             return False
         executables=tuple(self.config['game_executables'])
         meta=foreground_game(executables)
@@ -1465,14 +1465,14 @@ class App:
         restore=meta is None and (own_foreground() if from_settings else popup_has_focus(owner))
         if restore:meta=game_window(executables,overlay.game_meta or self.last_game)
         if meta is None:
-            self.status.set('패키지를 전환하려면 게임 창을 활성화해 주세요.')
+            self.status.set('要切换皮肤包请先激活游戏窗口。')
             return False
 
         def work():
             sent={};previous={};error=None
             with transaction_lock(manager.mods_path):
                 if read_scope(manager.mods_path)!=manager.scope.state:
-                    raise RuntimeError('스킨 적용 범위가 바뀌었습니다.')
+                    raise RuntimeError('皮肤应用范围已变更。')
                 packs=active_packs(manager)
                 for cid in ids:
                     pack=packs.get(cid)
@@ -1484,7 +1484,7 @@ class App:
                     request=plan_switch(manager,cid,pack,steps=steps,skin=wanted)
                     if request is None:continue
                     try:
-                        if not window_matches(meta):raise RuntimeError('게임 창이 바뀌었습니다.')
+                        if not window_matches(meta):raise RuntimeError('游戏窗口已改变。')
                         before=selected_variant(manager,cid,pack)
                         send_switch_key(request.key,allow_modifiers=request.modifiers)
                     except RuntimeError as exc:
@@ -1505,7 +1505,7 @@ class App:
             future=self.interaction_worker.submit(work)
         except (OSError,RuntimeError) as exc:
             overlay.modal=was_modal
-            self.status.set(f'패키지 전환 보류 · {exc}')
+            self.status.set(f'皮肤包切换暂停 · {exc}')
             return False
         self.busy=True
         self.package_switching=True
@@ -1521,10 +1521,10 @@ class App:
             try:
                 sent,previous,error=future.result()
                 self.overlay_model.previous.update(previous)
-                label=f'스킨 패키지 {len(sent)}명 전환' if sent else '패키지 안에 변경할 스킨이 없습니다.'
+                label=f'皮肤包 {len(sent)}人已切换' if sent else '皮肤包内没有可更换的皮肤。'
                 self.status.set(label+(f' · {error}' if error else ''))
                 if sent:overlay.refresh_content()
-            except Exception as exc:self.status.set(f'패키지 전환 보류 · {exc}')
+            except Exception as exc:self.status.set(f'皮肤包切换暂停 · {exc}')
             finally:
                 if restore and owner is not None and owner.winfo_exists() and not overlay.hotkey_hidden:
                     return_focus_from_game(owner,meta['hwnd'])
@@ -1581,7 +1581,7 @@ class App:
         def notify(message):
             if not quiet:self.status.set(message)
         if cid in self.overlay_model.pending:
-            notify('패키지를 적용한 뒤 게임에서 F10을 한 번 눌러 주세요.')
+            notify('应用皮肤包后请在游戏中按一次 F10。')
             return False
         manager=self.manager
         overlay=self.overlay
@@ -1592,7 +1592,7 @@ class App:
         if restore_focus:
             meta=game_window(executables,overlay.game_meta or self.last_game)
         if meta is None:
-            notify('게임 창을 활성화한 뒤 패키지를 전환해 주세요.')
+            notify('请激活游戏窗口后再切换皮肤包。')
             return False
         focus_return=meta['hwnd'] if restore_focus else focus_return
         sent=[]
@@ -1601,12 +1601,12 @@ class App:
         def work():
             with transaction_lock(manager.mods_path):
                 if read_scope(manager.mods_path)!=manager.scope.state:
-                    raise RuntimeError('스킨 적용 범위가 바뀌었습니다.')
+                    raise RuntimeError('皮肤应用范围已变更。')
                 request=plan_switch(manager,cid,steps=steps,strict=True)
                 if request is None:
                     return None
                 if not window_matches(meta):
-                    raise RuntimeError('게임 창 변경 · 패키지 전환 보류')
+                    raise RuntimeError('游戏窗口已切换 · 暂停皮肤包切换')
                 def down():
                     manager.fast_switch_selected[(cid,request.digest)]=request.skin
                     sent.append(request)
@@ -1614,7 +1614,7 @@ class App:
                     send_switch_key(request.key,on_down=down,allow_modifiers=True)
                 else:
                     if PACKAGE_MODIFIERS.intersection(WindowsKeyboard().blocked_keys()):
-                        raise RuntimeError('이전 패키지입니다. RSM에서 적용 · F10을 한 번 눌러 키 설정을 갱신하세요.')
+                        raise RuntimeError('这是旧版皮肤包，请在 RSM 中按一次「应用 · F10」更新按键设置。')
                     send_switch_key(request.key,on_down=down)
                 if not sent:down()
             try:
@@ -1629,7 +1629,7 @@ class App:
             future=getattr(self,'interaction_worker',self.live_worker).submit(work)
         except (OSError,RuntimeError) as exc:
             if focus_return is not None:return_focus_from_game(overlay.win,focus_return)
-            notify(f'패키지 전환 보류 · {exc}')
+            notify(f'皮肤包切换暂停 · {exc}')
             return False
         self.busy=True
         self.party_pack_wheel_cid=cid
@@ -1653,10 +1653,10 @@ class App:
                 error=future.result()
                 if sent:
                     notify(f'{cid} · {display_skin(self.database,cid,sent[0].skin)}' if error is None else
-                           f'패키지 전환 완료 · 기록 저장 실패 · {error}')
+                           f'皮肤包切换完成 · 记录保存失败 · {error}')
             except Exception as exc:
                 queued=0
-                notify(f'패키지 전환 보류 · {exc}')
+                notify(f'皮肤包切换暂停 · {exc}')
             finally:
                 if not shown and hasattr(overlay,'reset_party_swipe'):overlay.reset_party_swipe(cid)
                 if queued and quiet:
@@ -1699,7 +1699,7 @@ class App:
             self.party_skin_steps=None
             self.busy=False
             overlay.action_clicks.cancel()
-            self.status.set(f'변경 중단: {exc}')
+            self.status.set(f'更改已中断：{exc}')
             overlay.refresh_content(cid)
 
         def finish():
@@ -1717,8 +1717,8 @@ class App:
             self.overlay_model.pending.update(changes.pending)
             if entry is not None:database.data['characters'][cid].update(entry)
             overlay.skin_snapshot[cid]=value
-            self.status.set(f'{cid}: {display_skin(database,cid,value)} · '+('적용 대기' if applies else '선택 저장 · 게임은 기본 스킨'))
-            if error:self.status.set(f'폴더 변경 완료 · 기록 저장 실패: {error}')
+            self.status.set(f'{cid}: {display_skin(database,cid,value)} · '+('待应用' if applies else '已保存选择 · 游戏内为默认皮肤'))
+            if error:self.status.set(f'文件夹更改完成 · 记录保存失败：{error}')
             footer=getattr(overlay,'footer_text',None)
             if footer is not None and footer.winfo_exists():
                 footer.configure(text=overlay.party_footer_status())
@@ -1754,10 +1754,10 @@ class App:
             selected,skipped=party_change(self.manager,self.overlay_model,ids,action,skin)
             applies=any(self.manager.scope.applies(cid) for cid in selected)
             label=' / '.join(f'{cid}: {display_skin(self.database,cid,value)}' for cid,value in selected.items())
-            suffix='적용 대기' if applies else '선택 저장 · 게임은 기본 스킨'
-            self.status.set((label+' · '+suffix if selected else '변경 가능한 스킨 없음')+(f' · 건너뜀 {skipped}명' if skipped else ''))
+            suffix='待应用' if applies else '已保存选择 · 游戏内为默认皮肤'
+            self.status.set((label+' · '+suffix if selected else '没有可更改的皮肤')+(f' · 已跳过 {skipped}人' if skipped else ''))
         except Exception as exc:
-            self.status.set(f'파티 작업 중단: {exc}');self.busy=False;self.overlay.refresh_content();return False
+            self.status.set(f'队伍操作已中断：{exc}');self.busy=False;self.overlay.refresh_content();return False
         if quick:
             self.busy=False
             self.overlay.refresh_content()
@@ -1775,12 +1775,12 @@ class App:
     def _begin_overlay_reload(self,*,explicit=False,keep_closed=False):
         if not explicit and self.config.get('package_only'):
             self.busy=False
-            self.status.set(self.status.get().split(' · 적용 대기')[0]+' · 적용은 F10')
+            self.status.set(self.status.get().split(' · 待应用')[0]+' · 应用请按 F10')
             self.overlay.refresh_content()
             return
         # The popup can be clicked while the game's cursor Alt is held.
         deadline=time.monotonic()+3.0
-        original=self.status.get().split(' · 적용 대기')[0]
+        original=self.status.get().split(' · 待应用')[0]
         executables=tuple(self.config['game_executables'])
         previous=self.overlay.game_meta or self.last_game or self.overlay_model.meta
         meta=foreground_game(executables) or game_window(executables,previous)
@@ -1789,12 +1789,12 @@ class App:
         def poll():
             try:
                 if not (self.game.is_game_foreground() or own_foreground()):
-                    raise RuntimeError('게임에서 F10을 눌러 주세요.')
+                    raise RuntimeError('请在游戏中按 F10。')
                 blocked=WindowsKeyboard().blocked_keys()
                 if blocked:
                     if not alt_deferrable(blocked) and time.monotonic()>=deadline:
-                        raise RuntimeError('키 입력 유지 중 · 게임에서 F10을 눌러 주세요.')
-                    message='키를 떼면 리로드 · '+', '.join(blocked)
+                        raise RuntimeError('按键保持中 · 请在游戏中按 F10。')
+                    message='松开按键即重载 · '+', '.join(blocked)
                     if self.status.get()!=message:action_status(self,message,keep_closed=keep_closed)
                     self.root.after(50,poll)
                     return
@@ -1806,14 +1806,14 @@ class App:
                     time.sleep(RELOAD_SETTLE_SECONDS)
                     current=foreground_game(executables)
                     if not current or current['hwnd']!=meta['hwnd'] or current['pid']!=meta['pid']:
-                        raise RuntimeError('게임 창 변경 · 게임에서 F10을 눌러 주세요.')
+                        raise RuntimeError('游戏窗口已切换 · 请在游戏中按 F10。')
                     send_f10()
                     return original,reload_snapshot(manager),upgraded
                 self.overlay_reload_future=getattr(self,'interaction_worker',self.live_worker).submit(work)
                 self.reload_keeps_status_closed=keep_closed
             except Exception as exc:
                 self.busy=False
-                action_status(self,f'리로드 보류 · {exc}',keep_closed=keep_closed)
+                action_status(self,f'重载暂停 · {exc}',keep_closed=keep_closed)
                 self.overlay.refresh_content()
         poll()
 
@@ -1829,11 +1829,11 @@ class App:
                 for cid in upgraded:
                     for key in tuple(self.overlay.party_pack_previews):
                         if key[0]==cid:self.overlay.party_pack_previews.pop(key)
-            action_status(self,message+' · F10 전송'+(f' · 패키지 키 {len(upgraded)}개 갱신' if upgraded else ''),
+            action_status(self,message+' · 已发送 F10'+(f' · 皮肤包按键 {len(upgraded)} 个已更新' if upgraded else ''),
                           keep_closed=keep_closed)
             self.save_reload_state(*reloaded,keep_closed=keep_closed)
         except Exception as exc:
-            action_status(self,f'폴더 변경 상태 유지 · {exc}',keep_closed=keep_closed)
+            action_status(self,f'保留文件夹更改状态 · {exc}',keep_closed=keep_closed)
         finally:
             self.busy=False
             self.overlay.refresh_content()
@@ -1843,7 +1843,7 @@ class App:
             if self.manager is not None:self.manager.fast_switch_selected.clear()
             record_applied(self.database,{},reloaded=reloaded,pack_digests=pack_digests)
         except Exception as exc:
-            action_status(self,f'스킨 적용 기록 저장 실패 · {exc}',keep_closed=keep_closed)
+            action_status(self,f'皮肤应用记录保存失败 · {exc}',keep_closed=keep_closed)
 
     def observe_manual_reload(self,hwnd):
         if not self.manager:return
@@ -1888,17 +1888,17 @@ class App:
             self.overlay_choice_reload='closed' if keep_closed else 'explicit' if explicit else True
             return
         if not self.overlay_allowed():return
-        action_status(self,'리로드 요청',keep_closed=keep_closed);self.busy=True
+        action_status(self,'已请求重载',keep_closed=keep_closed);self.busy=True
         if keep_closed:self._begin_overlay_reload(explicit=True,keep_closed=True)
         elif explicit:self._begin_overlay_reload(explicit=True)
         else:self._begin_overlay_reload()
 
     def set_skin_scope(self,mode,done,*,keep_traveler=None):
-        if not self.manager:raise ValueError('Mods 폴더를 먼저 지정하세요.')
-        if self.busy or self.live_pending.is_set():raise ValueError('다른 작업이 끝난 뒤 변경하세요.')
-        if self.overlay_model.debug_skins:raise ValueError('디버그 모드를 먼저 종료하세요.')
+        if not self.manager:raise ValueError('请先指定 Mods 文件夹。')
+        if self.busy or self.live_pending.is_set():raise ValueError('请等其他操作结束后再更改。')
+        if self.overlay_model.debug_skins:raise ValueError('请先退出调试模式。')
         scope=self.manager.scope
-        if mode not in SCOPE_LABELS:raise ValueError('잘못된 스킨 적용 범위')
+        if mode not in SCOPE_LABELS:raise ValueError('无效的皮肤应用范围')
         same_mode=mode==scope.mode
         if same_mode and (keep_traveler is None or keep_traveler==scope.keep_traveler):
             done(scope.mode,'')
@@ -1910,17 +1910,17 @@ class App:
             members=()
             if mode=='party':
                 members=party_members(field)
-                if not members:raise ValueError('↻ 또는 F11로 실제 파티를 먼저 확인하세요.')
+                if not members:raise ValueError('请先用 ↻ 或 F11 确认实际队伍。')
             elif mode=='current':
                 active=self.overlay_model.tracked_active or field.get('active')
-                if not active:raise ValueError('F9로 온필드 캐릭터를 먼저 확인하세요.')
+                if not active:raise ValueError('请先用 F9 确认场上角色。')
                 members=(active,)
         def work():
             plan=scope.prepare(mode,members,keep_traveler=keep_traveler)
             scope.execute(plan)
             return plan.changed
         self.busy=True
-        self.status.set('스킨 적용 범위 변경 중…')
+        self.status.set('正在更改皮肤应用范围…')
         try:future=self.live_worker.submit(work)
         except Exception:
             self.busy=False
@@ -1932,16 +1932,16 @@ class App:
                 self.overlay_model.pending.update(changed)
             except Exception as exc:
                 self.busy=False
-                message=f'스킨 적용 범위 변경 실패 · {exc}'
+                message=f'皮肤应用范围更改失败 · {exc}'
                 self.status.set(message)
                 self.overlay.refresh_content()
                 done(scope.mode,message)
                 return
-            message='여행자 예외 설정 저장' if same_mode else '범위 변경 완료'
+            message='已保存旅行者例外设置' if same_mode else '范围更改完成'
             reload_needed=bool(changed) or not same_mode
             if not reload_needed:self.busy=False
             self.status.set((message if same_mode else SCOPE_LABELS[scope.mode])
-                            +(' · 적용 대기' if reload_needed else ''))
+                            +(' · 待应用' if reload_needed else ''))
             self.overlay.refresh_content()
             done(scope.mode,message)
             if reload_needed:self._begin_overlay_reload()
@@ -1962,13 +1962,13 @@ class App:
                 name if isinstance(name,str) else '')
 
     def set_traveler_setting(self,variant,name):
-        if variant not in TRAVELER_LABELS:raise ValueError('여행자 종류를 선택하세요.')
+        if variant not in TRAVELER_LABELS:raise ValueError('请选择旅行者类型。')
         name=name.strip()
         key=traveler_key(name)
-        if name and not key:raise ValueError('HUD 이름에 글자 또는 숫자를 입력하세요.')
+        if name and not key:raise ValueError('请在 HUD 名称中输入字母或数字。')
         names=getattr(self.database,'names',{})
         if key and any(traveler_key(k)==key and traveler_member(cid,variant)!=variant for k,cid in names.items()):
-            raise ValueError('다른 캐릭터의 이름과 겹칩니다.')
+            raise ValueError('与其他角色的名称重复。')
         before=self.traveler_setting()
         self.config.update(traveler_variant=variant,traveler_hud_name=name)
         try:self.save_config()
@@ -1990,7 +1990,7 @@ class App:
             self.save_party()
             self.overlay.refresh_content()
         if changes and model.party_manual:self.overlay.refresh_content()
-        self.status.set(f'여행자 설정 저장 · {TRAVELER_LABELS[variant]}'+(' · F10 적용 대기' if changes else ''))
+        self.status.set(f'旅行者设置已保存 · {TRAVELER_LABELS[variant]}'+(' · 待 F10 应用' if changes else ''))
 
     def party_record(self,key):
         items=self.config.get(key,{})
@@ -2042,14 +2042,14 @@ class App:
     def restore_last_field_party(self):
         if not self.overlay_allowed():return
         data=self.configured_field_party()
-        label='마지막 필드 파티 불러옴'
+        label='已载入最后的大世界队伍'
         if not party_members(data):
             previous=self.config.get('overlay_party',{})
             if isinstance(previous,dict) and previous.get('path')==str(self.database.mods_path.resolve()):
                 data=previous
-                label='마지막 팝업 편성 불러옴'
+                label='已载入最后的弹窗编成'
         if not restore_party(self.overlay_model,data):
-            self.status.set('불러올 파티 편성이 없습니다.')
+            self.status.set('没有可载入的队伍编成。')
             return
         self.save_party()
         self.status.set(label)
@@ -2067,16 +2067,16 @@ class App:
                 self.put_party_record('popup_party_stash_by_mods',dict(data,ready=False))
                 restore_party(self.overlay_model,data)
                 self.save_party()
-                self.status.set('보관한 팝업 편성 꺼냄')
+                self.status.set('已取出保存的弹窗编成')
             else:
                 data=party_snapshot(self.overlay_model)
                 if not party_members(data):
-                    self.status.set('보관할 팝업 편성이 없습니다.')
+                    self.status.set('没有可保存的弹窗编成。')
                     return
                 self.put_party_record('popup_party_stash_by_mods',dict(data,ready=True))
-                self.status.set('팝업 편성 보관 완료')
+                self.status.set('弹窗编成已保存')
         except OSError as exc:
-            self.status.set(f'파티 편성 저장 실패 · {exc}')
+            self.status.set(f'队伍编成保存失败 · {exc}')
         self.overlay.refresh_content()
 
     def save_party(self):
@@ -2088,7 +2088,7 @@ class App:
             return
         self.config['overlay_party']=data
         try:self.save_config()
-        except OSError:self.status.set('팝업 파티 저장 실패')
+        except OSError:self.status.set('弹窗队伍保存失败')
 
     def manual_select(self,cid,*,announce=True,persist=True):
         if not self.overlay_allowed():return False
@@ -2100,20 +2100,20 @@ class App:
 
     def finish_manual_select(self,cid):
         if self.overlay_model.active==cid:
-            self.status.set(f'캐릭터 지정 · {cid} (UI)')
+            self.status.set(f'指定角色 · {cid} (UI)')
 
     def manual_cycle(self,delta,reorder=False):
         if not self.overlay_allowed():return
         cid=cycle_party(self.overlay_model,delta,reorder)
-        if cid:self.save_party();self.status.set(f'캐릭터 {"배치 이동" if reorder else "지정"} · {cid} (UI)');self.overlay.refresh_content(invalidate=False)
+        if cid:self.save_party();self.status.set(f'角色 {"移动位置" if reorder else "指定"} · {cid} (UI)');self.overlay.refresh_content(invalidate=False)
 
     def manual_assign(self,cid,slot):
         if not self.overlay_allowed():return
-        if self.overlay_model.debug_skins:self.status.set("디버그 모드를 종료한 뒤 파티를 변경하세요.");return
+        if self.overlay_model.debug_skins:self.status.set("请退出调试模式后再更改队伍。");return
         try:
             assign_party(self.overlay_model,cid,slot)
             self.save_party()
-            label='캐릭터 지정' if slot is None else '파티 지정'
+            label='指定角色' if slot is None else '指定队伍'
             self.status.set(f'{label} · {cid} (UI)')
             self.overlay.refresh_content()
         except Exception as exc:self.status.set(str(exc))
@@ -2176,7 +2176,7 @@ class App:
         return scope if isinstance(scope,str) and scope in TIMER_SCOPES else DEFAULT_CONFIG['global_random_scope']
 
     def configure_random_timer(self,enabled,seconds,scope='party',*,quiet=False):
-        if scope not in TIMER_SCOPES:raise ValueError('잘못된 타이머 변경 범위')
+        if scope not in TIMER_SCOPES:raise ValueError('无效的定时器范围')
         configured=timer_seconds(dict(self.config,global_random_seconds=int(seconds)))
         options={'global_random_enabled':bool(enabled),'global_random_seconds':configured,
                  'global_random_scope':scope,'global_random_quiet':bool(quiet)}
@@ -2211,7 +2211,7 @@ class App:
         # Explicit whole-catalog operations from Settings.
         if self.busy or self.live_pending.is_set() or not self.manager or (self.overlay.editor and self.overlay.editor.winfo_exists()):return
         if self.overlay_model.debug_skins:
-            self.status.set("디버그 모드를 먼저 종료하세요.")
+            self.status.set("请先退出调试模式。")
             return
         quick=()
         ids=None
@@ -2225,13 +2225,13 @@ class App:
         try:
             if ids is None:count,skipped=global_change(self.manager,self.overlay_model,mode)
             else:count,skipped=global_change(self.manager,self.overlay_model,mode,ids=ids)
-            label={'mark':'활성 스킨 최우선 저장','preferred':'전역 최우선','random':'전역 랜덤','default':'전역 기본'}[mode]
-            message=f'{label} · {count}명'+(f' · 제외 {skipped}명' if skipped else '')
-            self.status.set(message+(' · F10 적용 대기' if mode!='mark' else ''))
+            label={'mark':'已将启用皮肤设为首位','preferred':'全局首位','random':'全局随机','default':'全局默认'}[mode]
+            message=f'{label} · {count}人'+(f' · 排除 {skipped}人' if skipped else '')
+            self.status.set(message+(' · 待 F10 应用' if mode!='mark' else ''))
             if not quick and mode!='mark' and count and self.overlay_model.pending:
                 deferred_reload=True
                 self._begin_overlay_reload()
-        except Exception as exc:self.status.set(f'전역 작업 중단: {exc}');deferred_reload=False
+        except Exception as exc:self.status.set(f'全局操作已中断：{exc}');deferred_reload=False
         finally:
             if not deferred_reload:self.busy=False;self.overlay.refresh_content()
         if quick:self.apply_loaded_packages(quick,mode,from_settings=True)
@@ -2240,13 +2240,13 @@ class App:
         self.overlay.action_clicks.cancel()
         if not self.overlay_allowed():return
         if cid in self.overlay_model.debug_skins:
-            self.status.set('디버그 모드를 종료한 뒤 분류를 수정하세요.');return
+            self.status.set('请退出调试模式后再修改分类。');return
         try:
             if flag=='exclude':
                 adding,changed,replacement=exclude_skin(self.manager,self.overlay_model,cid,skin)
-                self.status.set(f'{cid}: {display_skin(self.database,cid,skin)} · 제외 {"설정" if adding else "해제"}'+(f' · {display_skin(self.database,cid,replacement)} 적용 대기' if changed else ''))
+                self.status.set(f'{cid}: {display_skin(self.database,cid,skin)} · 排除 {"设置" if adding else "取消"}'+(f' · {display_skin(self.database,cid,replacement)} 待应用' if changed else ''))
             else:
-                toggle_flag(self.database,cid,skin,flag);touch(self.database,cid,skin,edited=time.time_ns());self.status.set(f'{cid}: {display_skin(self.database,cid,skin)} · 최우선 설정 저장')
+                toggle_flag(self.database,cid,skin,flag);touch(self.database,cid,skin,edited=time.time_ns());self.status.set(f'{cid}: {display_skin(self.database,cid,skin)} · 首位设置已保存')
         except Exception as exc:self.status.set(str(exc))
         self.overlay.refresh_content()
 
@@ -2256,8 +2256,8 @@ class App:
     def restore(self, mode, scope):
         if self.busy: return
         if not messagebox.askyesno(
-            "스킨 복구",
-            "선택한 범위의 스킨을 복구할까요?"
+            "恢复皮肤",
+            "要恢复所选范围的皮肤吗？"
         ):
             return
 
@@ -2266,11 +2266,11 @@ class App:
     def close(self):
         self.cancel_party_sync()
         if self.busy:
-            self.status.set("작업 종료 후 프로그램을 닫아주세요.")
+            self.status.set("请在操作结束后关闭程序。")
             return
         if self.overlay_model.debug_skins:
             try:party_change(self.manager,self.overlay_model,list(self.overlay_model.debug_skins),"debug_off")
-            except Exception as exc:self.status.set(f"디버그 스킨 복구 실패: {exc}");return
+            except Exception as exc:self.status.set(f"调试皮肤恢复失败：{exc}");return
         if self.overlay.party_hover_job is not None:self.save_party()
         if self.tray_icon is not None:self.tray_icon.close()
         if self.mods_watch is not None:self.mods_watch.close()

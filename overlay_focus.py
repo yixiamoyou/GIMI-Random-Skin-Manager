@@ -121,7 +121,7 @@ def restore_popup_focus(window,snapshot):
 def focus_game(meta, executables, *, allow_activate=True):
     import win32gui, win32process, psutil
     if not meta:
-        raise RuntimeError('먼저 게임 창을 활성화하세요.')
+        raise RuntimeError('请先激活游戏窗口。')
     hwnd = meta['hwnd']
     try:
         _, pid = win32process.GetWindowThreadProcessId(hwnd)
@@ -132,14 +132,14 @@ def focus_game(meta, executables, *, allow_activate=True):
     except Exception:
         valid = False
     if not valid:
-        raise RuntimeError('게임 창을 다시 활성화하세요.')
+        raise RuntimeError('请重新激活游戏窗口。')
     if win32gui.GetForegroundWindow() != hwnd:
         if not allow_activate or not own_foreground():
-            raise RuntimeError('게임 창을 활성화하세요.')
+            raise RuntimeError('请激活游戏窗口。')
         try:
             win32gui.SetForegroundWindow(hwnd)
         except Exception as exc:
-            raise RuntimeError('게임 창으로 전환할 수 없습니다.') from exc
+            raise RuntimeError('无法切换到游戏窗口。') from exc
 
 
 def return_focus_from_game(window, game_hwnd):
@@ -164,7 +164,7 @@ def reload_game(meta, executables, *, send=send_f10, sleep=time.sleep, allow_act
     sleep(RELOAD_SETTLE_SECONDS)
     current = foreground_game(executables)
     if not current or current['hwnd'] != meta['hwnd'] or current['pid'] != meta['pid']:
-        raise RuntimeError('게임 포커스 확인 실패 · 게임에서 F10을 눌러 주세요.')
+        raise RuntimeError('游戏焦点确认失败 · 请在游戏中按 F10。')
     send()
 
 

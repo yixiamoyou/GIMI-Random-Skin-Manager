@@ -80,10 +80,10 @@ class TrayIcon:
         gui, con = self.gui, self.con
         menu = gui.CreatePopupMenu()
         try:
-            gui.AppendMenu(menu, con.MF_STRING, 1, 'RSM 열기')
+            gui.AppendMenu(menu, con.MF_STRING, 1, '打开 RSM')
             gui.SetMenuDefaultItem(menu, 1, False)
             gui.AppendMenu(menu, con.MF_SEPARATOR, 0, '')
-            gui.AppendMenu(menu, con.MF_STRING, 2, '종료')
+            gui.AppendMenu(menu, con.MF_STRING, 2, '退出')
             x, y = self.api.GetCursorPos()
             try:
                 gui.SetForegroundWindow(self.hwnd)

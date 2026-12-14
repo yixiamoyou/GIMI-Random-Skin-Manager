@@ -39,17 +39,17 @@ def load_names(path, aliases_path=None):
     if aliases_path.exists():
         aliases = json.loads(aliases_path.read_text(encoding='utf-8-sig'))
         if not isinstance(aliases, dict):
-            raise ValueError('character_aliases.json은 JSON 객체여야 합니다.')
+            raise ValueError('character_aliases.json 必须是 JSON 对象。')
         for name, cid in aliases.items():
             key = normalize(name)
             if cid == 'Traveler' and cid not in raw.values():
                 # The old generic ID cannot identify either twin on its own.
                 continue
             if not key or cid not in ('Traveler', 'Aether', 'Lumine', 'Wanderer') or cid not in raw.values():
-                raise ValueError(f'잘못된 사용자 별칭: {name!r}')
+                raise ValueError(f'无效的用户别名：{name!r}')
             if key in names:
                 if names[key][1] != cid:
-                    raise ValueError(f'공식 이름과 별칭 충돌: {name!r}')
+                    raise ValueError(f'与官方名称冲突：{name!r}')
                 continue
             names[key] = (name, cid)
             exact_only.add(key)
@@ -288,15 +288,15 @@ def normalize_capture_size(image, size):
     w, h = image.shape[1], image.shape[0]
     bw, bh = map(int, size)
     if min(w, h, bw, bh) <= 0:
-        raise ValueError('잘못된 캡처 또는 보정 크기입니다.')
+        raise ValueError('捕获或校正尺寸无效。')
     if (w, h) == (bw, bh):
         return image
     aspect_error = abs((w / h) / (bw / bh) - 1.)
     if aspect_error > .01:
-        raise RuntimeError(f'캡처 화면비 불일치: 실제 {w}x{h}, 보정 {bw}x{bh}, '
-                           f'화면비 차이 {aspect_error:.2%}. '
-                           'ocr_debug의 원본 이미지와 capture.json을 확인하세요.')
-    print(f'캡처 크기 보정: {w}x{h} -> {bw}x{bh} (화면비 차이 {aspect_error:.2%})', flush=True)
+        raise RuntimeError(f'捕获画面比例不一致：实际 {w}x{h}，校正 {bw}x{bh}, '
+                           f'比例差 {aspect_error:.2%}. '
+                           '请检查 ocr_debug 的原始图与 capture.json。')
+    print(f'捕获尺寸校正：{w}x{h} -> {bw}x{bh}（比例差 {aspect_error:.2%})', flush=True)
     interpolation = cv2.INTER_AREA if w >= bw and h >= bh else cv2.INTER_CUBIC
     return cv2.resize(image, (bw, bh), interpolation=interpolation)
 
@@ -307,7 +307,7 @@ def slots_for_count(layout, count):
         raise ValueError('Invalid party count')
     base = layout['slots']
     if len(base) != 4 or not all('number' in row for row in base):
-        raise ValueError('4인 기준 번호 ROI가 필요합니다.')
+        raise ValueError('需要 4 人基准的号码 ROI。')
     step = (base[-1]['number'][1] - base[0]['number'][1]) / 3
     dy = round((4-count) * step / 2)
     return [{key: [x, y+dy, w, h] for key, (x,y,w,h) in row.items()}
@@ -356,14 +356,14 @@ def infer_party_layout(image, layout, templates):
 class PartyDetector:
     def __init__(self, directory=ROOT/'ocr_layout', names_path=ROOT/'character_names.json', engine=None, aliases_path=None):
         if (directory/'layout.json').stat().st_size > 128*1024:
-            raise ValueError('HUD 레이아웃 파일이 너무 큽니다.')
+            raise ValueError('HUD 布局文件过大。')
         self.layout = json.loads((directory/'layout.json').read_text(encoding='utf-8'))
         width,height=self.layout['size']
         left,top,right,bottom=self.layout['roi']
         if (not all(type(n) is int and 1 <= n <= 6144 for n in (width,height))
                 or width*height > 12_000_000 or not (0 <= left < right <= 1 and 0 <= top < bottom <= 1)
                 or len(self.layout['slots']) != 4):
-            raise ValueError('HUD 레이아웃 크기 또는 범위가 잘못되었습니다.')
+            raise ValueError('HUD 布局尺寸或范围无效。')
         self.template = read_image(directory/'arrow.png')
         self.number_templates = [cv2.cvtColor(read_image(directory/'number_templates'/f'g{i}.png'), cv2.COLOR_BGR2GRAY) for i in range(1,5)]
         self.names = load_names(names_path, aliases_path)

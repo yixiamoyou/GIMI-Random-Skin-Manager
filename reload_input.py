@@ -59,7 +59,7 @@ class WindowsKeyboard:
         self.user32.GetAsyncKeyState.restype = C.c_int16
         self.scan = self.user32.MapVirtualKeyW(vk, 0) if vk==VK_F10 else 0
         if vk==VK_F10 and not 0 < self.scan <= 0xff:
-            raise RuntimeError(f'{self.label} 스캔 코드 조회 실패')
+            raise RuntimeError(f'{self.label} 扫描码查询失败')
 
     def blocked_keys(self):
         # Do not synthesize a chord, or release a user's already-held F10.
@@ -76,14 +76,14 @@ class WindowsKeyboard:
         C.set_last_error(0)
         accepted = self.user32.SendInput(1, C.byref(event), C.sizeof(INPUT))
         if accepted != 1:
-            raise RuntimeError(f'{self.label} {"UP" if up else "DOWN"} SendInput 실패 '
-                               f'(WinError={C.get_last_error()}; 입력 권한/포커스 확인)')
+            raise RuntimeError(f'{self.label} {"UP" if up else "DOWN"} SendInput 失败 '
+                               f'(WinError={C.get_last_error()}；请检查输入权限/焦点）')
 
 
 def send_f10(*, keyboard=None, sleep=time.sleep, hold_seconds=RELOAD_HOLD_SECONDS, on_down=None):
     """Submit one key press. Never resend DOWN; retry UP only on failure."""
     if not 0.05 <= hold_seconds <= 0.5:
-        raise ValueError('F10 유지 시간 범위 오류')
+        raise ValueError('F10 保持时间范围错误')
     if keyboard is None:
         keyboard = WindowsKeyboard()
     press_key(keyboard, 'F10', sleep, hold_seconds, on_down)
@@ -95,7 +95,7 @@ def send_switch_key(slot,*,on_down=None,allow_modifiers=False):
         press_key(keyboard, keyboard.label, time.sleep, RELOAD_HOLD_SECONDS,on_down)
         return
     if not FIRST_SWITCH_KEY <= slot <= LAST_SWITCH_KEY:
-        raise ValueError('빠른 전환 키 범위 오류')
+        raise ValueError('快速切换键范围错误')
     press_key(WindowsKeyboard(0x6f+slot), f'F{slot}', time.sleep, RELOAD_HOLD_SECONDS,on_down)
 
 
@@ -103,10 +103,10 @@ class SwitchChord(WindowsKeyboard):
     def __init__(self, slots,*,allow_modifiers=False):
         if (not slots or slots[-1] != LAST_SWITCH_KEY
                 or tuple(sorted(set(slots))) != slots or slots[0] < FIRST_SWITCH_KEY):
-            raise ValueError('패키지 전환 키 범위 오류')
+            raise ValueError('皮肤包切换键范围错误')
         super().__init__(0x6f + LAST_SWITCH_KEY)
         self.slots = slots
-        self.label = '스킨 패키지 전환'
+        self.label = '皮肤包切换'
         self.allow_modifiers=allow_modifiers
 
     def blocked_keys(self):
@@ -132,7 +132,7 @@ class SwitchChord(WindowsKeyboard):
         error = C.get_last_error()
         if not up and accepted:
             self.send_keys(slots[:accepted][::-1], up=True)
-        raise RuntimeError(f'{self.label} {"UP" if up else "DOWN"} SendInput 실패 (WinError={error})')
+        raise RuntimeError(f'{self.label} {"UP" if up else "DOWN"} SendInput 失败 (WinError={error})')
 
 
 def press_key(keyboard, label, sleep, hold_seconds, on_down=None):
@@ -152,14 +152,14 @@ def press_key(keyboard, label, sleep, hold_seconds, on_down=None):
             except Exception:
                 keyboard.send(up=True)
     except Exception as exc:
-        raise ReloadDeliveryUncertain(label+' DOWN 전송 후 상태 확인 실패: ' + str(exc)) from exc
+        raise ReloadDeliveryUncertain(label+' DOWN 发送后状态确认失败：' + str(exc)) from exc
 
 
 class ModifierBlocked(RuntimeError):
-    def __init__(self,keys,reason='입력 유지',*,key='F10'):
+    def __init__(self,keys,reason='按键保持',*,key='F10'):
         self.keys=list(keys)
         self.reason=reason
-        super().__init__('스킨 변경 취소: '+', '.join(self.keys)+' 키가 눌려 있음 ('+reason+') · '+key+' 미전송')
+        super().__init__('皮肤更改已取消：'+', '.join(self.keys)+' 键被按住（'+reason+') · '+key+' 未发送')
 
 
 def alt_deferrable(keys):
@@ -182,13 +182,13 @@ class ModifierGate:
         try:
             while True:
                 if not check_window():
-                    raise RuntimeError('게임 창 변경 · 준비한 스킨 변경 보류')
+                    raise RuntimeError('游戏窗口已切换 · 暂停准备好的皮肤更改')
                 keys=self.keyboard.blocked_keys()
                 if not keys:return waited
                 waited=True
                 on_wait(keys)
                 if self.spent+self.clock()-start>=self.limit:
-                    raise ModifierBlocked(keys,'키 해제 대기 시간 초과')
+                    raise ModifierBlocked(keys,'等待按键释放超时')
                 self.sleep(.025)
         finally:
             if waited:self.spent+=self.clock()-start

@@ -23,7 +23,7 @@ def footer_character_name(db, cid, *, full=False):
     """Use the familiar character name in the space-limited footer."""
     key = traveler_key(cid)
     if key in GENERIC_TRAVELER or key in TRAVELER_ASSET_IDS:
-        return '여행자'
+        return '旅行者'
     name = ko_name(db, cid)
     if full:return name
     if cid == 'Raiden Shogun' or name == '라이덴 쇼군':
@@ -38,11 +38,11 @@ def metadata(info,skin):
 
 def skin_title(info, skin, *, alternate=False):
     """Presentation only: never use aliases as folder identifiers."""
-    if skin is None:return '기본 스킨'
+    if skin is None:return '默认皮肤'
     alias=metadata(info,skin).get('alias','')
     alias=alias.strip() if isinstance(alias,str) else ''
     title=PACK_NAME if skin==LEGACY_PACK_NAME else skin
-    if alternate:return title if alias else '별칭 없음'
+    if alternate:return title if alias else '无别名'
     return alias or title
 
 
@@ -109,7 +109,7 @@ def record_applied(db,selected,*,reloaded=None,pack_variants=None,pack_digests=N
 
 def validate_name(name):
     if not name or name!=name.strip() or name.endswith('.') or len(name)>240 or re.search(r'[<>:"/\\|?*\x00-\x1f]',name) or name.upper().startswith((DISABLED,'__GIMI_')) or name.split('.')[0].upper() in {'CON','PRN','AUX','NUL',*(f'COM{i}' for i in range(1,10)),*(f'LPT{i}' for i in range(1,10))}:
-        raise ValueError('사용할 수 없는 폴더 이름')
+        raise ValueError('不可用的文件夹名')
 
 
 def remap_package_member(manager,cid,old,new):
@@ -133,21 +133,21 @@ def rename_skin(manager,model,store,cid,old,new,alias,*,package_migration=False)
     validate_name(new)
     if (is_pack_name(old) or is_pack_name(new)) and old!=new and not (
             package_migration and old==LEGACY_PACK_NAME and new==PACK_NAME):
-        raise ValueError('자동 생성된 스킨 패키지에는 고정 이름을 사용합니다.')
+        raise ValueError('自动生成的皮肤包使用固定名称。')
     info=manager.db.data['characters'][cid];snapshot=copy.deepcopy(info)
-    if old not in info['known_skins']:raise ValueError('삭제된 스킨')
-    if any(n!=old and n.casefold()==new.casefold() for n in info['known_skins']):raise ValueError('중복 폴더명')
+    if old not in info['known_skins']:raise ValueError('已删除的皮肤')
+    if any(n!=old and n.casefold()==new.casefold() for n in info['known_skins']):raise ValueError('文件夹名重复')
     matches=[p for p in manager.get_folders(cid) if original_name(p)==old]
-    if len(matches)!=1:raise ValueError('폴더 상태가 모호합니다')
+    if len(matches)!=1:raise ValueError('文件夹状态不明确')
     src=matches[0];target=src.with_name((DISABLED if is_disabled(src) else '')+new)
     if package_migration and (not is_disabled(src) or info.get('overlay_reloaded_skin')==old):
-        raise ValueError('게임에서 사용 중인 스킨 패키지입니다.')
+        raise ValueError('该皮肤包正在游戏中使用。')
     shared_traveler=(cid in TRAVELER_NAMES and src.parent.parent==manager.mods_path
                      and traveler_key(src.parent.name) in GENERIC_TRAVELER)
     if shared_traveler and old!=new:
         variants=folder_traveler_variants(new)
-        if variants and variants!={cid}:raise ValueError('다른 여행자와 충돌하는 폴더명입니다.')
-    if any(p!=src and original_name(p).casefold()==new.casefold() for p in src.parent.iterdir()):raise ValueError('이미 존재하는 폴더명')
+        if variants and variants!={cid}:raise ValueError('该文件夹名与其他旅行者冲突。')
+    if any(p!=src and original_name(p).casefold()==new.casefold() for p in src.parent.iterdir()):raise ValueError('文件夹名已存在')
     prev_store=copy.deepcopy(store.data);moved=False;db_saved=False;store_saved=False
     scope=getattr(manager,'scope',None)
     scoped=None
@@ -185,7 +185,7 @@ def rename_skin(manager,model,store,cid,old,new,alias,*,package_migration=False)
         if db_saved:
             try:manager.db.save()
             except Exception as e:errors.append(str(e))
-        if errors:raise RuntimeError(f'{exc}; 복구 실패: {errors}') from exc
+        if errors:raise RuntimeError(f'{exc}；恢复失败：{errors}') from exc
         raise
     if model.previous.get(cid)==old:model.previous[cid]=new
     if moved:
@@ -198,15 +198,15 @@ def rename_skin(manager,model,store,cid,old,new,alias,*,package_migration=False)
 def delete_skin(manager,model,store,cid,skin):
     info=manager.db.data['characters'][cid]
     folder=manager.preview_folder(cid,skin)
-    if folder is None:raise ValueError('스킨 폴더가 없거나 경로가 모호합니다.')
+    if folder is None:raise ValueError('皮肤文件夹不存在或路径不明确。')
     with transaction_lock(manager.mods_path):
-        if manager.preview_folder(cid,skin)!=folder:raise ValueError('스킨 폴더 위치가 바뀌었습니다.')
+        if manager.preview_folder(cid,skin)!=folder:raise ValueError('皮肤文件夹位置已改变。')
         folder=checked_path(manager.mods_path,folder)
         active=not is_disabled(folder)
         reloaded=info.get('overlay_reloaded_skin')==skin
         pack=known_pack(manager,cid,skin) if reloaded and is_pack_name(skin) else None
         recycle_folder(folder)
-        if folder.exists():raise OSError('스킨 폴더가 이동되지 않았습니다.')
+        if folder.exists():raise OSError('皮肤文件夹未被移动。')
     if pack is not None and pack.address is not None:
         info.setdefault('overlay_reserved_pack_blocks',[]).extend(address_blocks(pack.address,pack.skins))
     if reloaded and (not is_pack_name(skin) or (pack is not None and pack.address is not None)):

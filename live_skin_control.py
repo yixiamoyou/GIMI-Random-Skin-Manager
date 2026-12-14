@@ -46,11 +46,11 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                  timer=False,cancel_check=None,on_hud_ready=None,traveler_identity=None,
                  saved_active=None,send_switch=None,hud_evidence=None,allow_name_cache=False,package_only=False):
     catalog_apply=scope=='all' and timer and not observe_only
-    if scope not in ('party','current') and not catalog_apply:raise ValueError('잘못된 인식 범위')
+    if scope not in ('party','current') and not catalog_apply:raise ValueError('无效的识别范围')
     stored_on_field=scope=='current' and bool(saved_active) and not observe_only
     stored_apply=catalog_apply or stored_on_field or (scope=='party' and bool(saved_party) and not observe_only)
     if detector is None and not stored_apply:
-        raise ValueError('라이브 인식기가 필요합니다.')
+        raise ValueError('需要实时识别器。')
     start=time.monotonic()
     deadline=start+(budget if budget is not None else LIVE_BUDGETS.get(scope,float('inf')))
     fast=None
@@ -112,20 +112,20 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                 report,_=fast.capture_live(executables,'party',force_ocr=True)
                 if (report.get('reason_code') or report.get('on_field')!=active
                     or report.get('capture_meta')!=first_meta):
-                    return failed('새 파티 확인 보류 · HUD가 보일 때 다시 시도하세요.')
+                    return failed('暂停确认新队伍 · 请等 HUD 可见时重试。')
                 if event is not None:event['party_auto_refreshed']=True
         check_deadline(deadline)
         if report.get('reason_code') or not report.get('capture_meta') or (scope=='current' and not report.get('on_field')):
             if event is not None:event['reason_code']=report.get('reason_code')
-            return failed('취소: '+report.get('reason','현재 게임 화면을 확인할 수 없습니다.'))
+            return failed('已取消：'+report.get('reason','无法确认当前游戏画面。'))
         if foreground_meta is not None and game_identity(report['capture_meta']) != game_identity(foreground_meta):
-            return failed('게임 창 변경 · 적용 보류')
+            return failed('游戏窗口已切换 · 暂停应用')
         full_party=report.get('party') if read_scope=='party' else None
         if read_scope=='party' and (not full_party or len(full_party)!=report.get('party_count')
                                    or len(set(full_party))!=len(full_party)):
-            return failed('파티 구성 검증 부족')
+            return failed('队伍编成验证不足')
         if full_party and scope=='current' and report['on_field'] not in full_party:
-            return failed('현재 파티에서 온필드를 확인하지 못했습니다.')
+            return failed('未能确认当前队伍中的场上角色。')
         phase('skin_plan')
         if catalog_apply:ids=tuple(manager.db.data['characters'])
         elif scope=='party':ids=full_party
@@ -141,7 +141,7 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                 packs={cid:pack for cid,pack in packs.items() if pack.address is not None}
             for cid in ids:
                 if cid not in manager.db.data['characters']:
-                    skipped[cid]='스킨 미등록'
+                    skipped[cid]='皮肤未注册'
                     continue
                 random_options={}
                 if cid in packs:
@@ -150,15 +150,15 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                         switches.append(quick)
                         continue
                     if timer or package_only:
-                        skipped[cid]='패키지 안에 다른 스킨 없음'
+                        skipped[cid]='皮肤包内没有其他皮肤'
                         continue
                     random_options['avoid']=selected_variant(manager,cid,packs[cid])
                 entry=manager.db.data['characters'][cid]
                 if entry.get('overlay_loaded_pack_digest')=='reload-required':
-                    skipped[cid]='패키지 변경 완료 · F10 대기'
+                    skipped[cid]='皮肤包切换完成 · 等待 F10'
                     continue
                 if timer and (package_only or is_pack_name(entry.get('overlay_reloaded_skin'))):
-                    skipped[cid]='로드된 전환 가능 패키지 없음'
+                    skipped[cid]='没有已加载的可切换皮肤包'
                     continue
                 folders=None if ranged else manager.get_folders(cid)
                 try:
@@ -177,7 +177,7 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                     else:
                         ops,name=manager.plan_random(cid,folders=folders,**random_options)
                 except NoRandomCandidate:
-                    skipped[cid]='다른 스킨 없음'
+                    skipped[cid]='没有其他皮肤'
                     continue
                 if ops or ranged:
                     before[cid]=current_skin(manager,cid,folders=folders)
@@ -217,7 +217,7 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
             try:
                 for request in switches:
                     if not check_window(meta):
-                        raise RuntimeError('게임 창 변경 · 남은 패키지 전환 보류')
+                        raise RuntimeError('游戏窗口已切换 · 暂停剩余皮肤包切换')
                     if request.modifiers and PACKAGE_MODIFIERS.intersection(keys()):
                         send_switch(request.key,allow_modifiers=True)
                     else:
@@ -232,7 +232,7 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
         while True:
             if can_wait and (requires_release or (switches and switch_blockers())) and release_inputs(meta):
                 if any(set(manager.get_folders(cid))!=folders for cid,folders in planned_folders.items()):
-                    return failed('키 해제 대기 중 스킨 폴더가 바뀌었습니다. 다시 시도하세요.')
+                    return failed('等待按键释放期间皮肤文件夹发生变化，请重试。')
             if not stored_apply:phase('live_verification')
             if stored_apply:
                 verification={'ok':True}
@@ -244,16 +244,16 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                     verification=fast.verify_live(report,executables,hud_evidence=hud_evidence)
             check_deadline(deadline)
             if verification.get('ok') is not True:
-                return failed(verification.get('reason','재검증 실패'))
+                return failed(verification.get('reason','重新验证失败'))
             active=verification.get('on_field',report.get('on_field'))
             if scope=='current' and active!=report['on_field']:
-                return failed('변경 전 온필드가 바뀌었습니다.')
+                return failed('更改前的场上角色已变化。')
             if full_party and set(verification.get('party',full_party) or ())!=set(full_party):
-                return failed('변경 전 파티 구성이 바뀌었습니다.')
+                return failed('更改前的队伍编成已变化。')
             phase('commit_gate')
             if cancel_check is not None:cancel_check()
             if not check_window(meta):
-                return failed('게임 창 변경 · 적용 보류')
+                return failed('游戏窗口已切换 · 暂停应用')
             if event is not None:
                 event.update(verified=not stored_apply,party=verification.get('party',full_party),
                              on_field=active,party_count=report.get('party_count'),
@@ -265,8 +265,8 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                 if verification.get('migoto_assisted'):event['migoto_assisted']=True
             if observe_only:
                 if event is not None:event['outcome']='observed'
-                if read_scope=='current':return f'{active} 온필드 확인'
-                return f'현재 파티 {len(full_party)}명 갱신'
+                if read_scope=='current':return f'{active} 场上确认'
+                return f'当前队伍 {len(full_party)}人已更新'
             if switches:
                 phase('fast_switch')
                 with transaction_lock(manager.mods_path):
@@ -275,38 +275,38 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
                             or pack.modifiers!=request.modifiers
                             or request.skin not in pack_member_names(manager,request.character,pack) for request in switches)
                             or (skin_scope is not None and stored_skin_scope(manager.mods_path)!=skin_scope.state)):
-                        return failed('빠른 전환 묶음이 바뀌었습니다. 다시 시도하세요.')
-                    if not check_window(meta):return failed('게임 창 변경 · 적용 보류')
+                        return failed('快速切换捆绑已变化，请重试。')
+                    if not check_window(meta):return failed('游戏窗口已切换 · 暂停应用')
                     held=switch_blockers()
                     if held:
                         if can_wait:continue
-                        raise ModifierBlocked(held,key='패키지 전환')
+                        raise ModifierBlocked(held,key='皮肤包切换')
                     if not operations or package_only:
                         error=send_packs()
                         if error:return failed(error)
                         if not operations and (not package_only or scope_plan is None or not scope_plan.pending):
                             if event is not None:event['outcome']='fast_switch_sent'
                             detail=' / '.join(f'{request.character} · {request.skin}' for request in switches)
-                            return detail+' · 빠른 전환 키 전송'
+                            return detail+' · 已发送快速切换键'
             if package_only and (operations or (scope_plan is not None and scope_plan.pending)):
-                if not check_window(meta):return failed('게임 창 변경 · 적용 보류')
+                if not check_window(meta):return failed('游戏窗口已切换 · 暂停应用')
                 phase('folder_transaction')
                 if scope_plan is not None:skin_scope.execute(scope_plan)
                 else:TransactionManager.execute(operations,root=manager.mods_path)
                 if event is not None:
                     event.update(committed=True,outcome='selection_pending' if operations else 'selection_saved')
-                prefix=f'패키지 {len(switches)}명 전환 · ' if switches else ''
-                return prefix+f'스킨 {len(selected)}명 '+('F10 적용 대기' if operations else '선택 저장')
+                prefix=f'皮肤包 {len(switches)}人已切换 · ' if switches else ''
+                return prefix+f'皮肤 {len(selected)}人 '+('等待 F10 应用' if operations else '已保存选择')
             if not operations:
                 if scope_plan is not None and scope_plan.pending:
                     skin_scope.execute(scope_plan)
                     if timer and selected:
                         if event is not None:event.update(outcome='selection_saved',committed=True)
-                        return f'{len(selected)}명 스킨 선택 저장'
+                        return f'{len(selected)}人皮肤选择已保存'
                 if event is not None:event['outcome']='no_change'
-                return '변경할 스킨 없음' + (' · ' + ' / '.join(f'{cid}: {why}' for cid,why in skipped.items()) if skipped else '')
-            summary=' / '.join(f'{cid}: {display_skin(manager.db,cid,skin)}' for cid,skin in selected.items()) or '스킨 적용 범위 갱신'
-            if skipped:summary+=f' · 유지 {len(skipped)}명'
+                return '没有可更换的皮肤' + (' · ' + ' / '.join(f'{cid}: {why}' for cid,why in skipped.items()) if skipped else '')
+            summary=' / '.join(f'{cid}: {display_skin(manager.db,cid,skin)}' for cid,skin in selected.items()) or '皮肤应用范围已更新'
+            if skipped:summary+=f' · 保留 {len(skipped)}人'
             blocked=keys()
             if blocked:
                 if can_wait:continue
@@ -318,16 +318,16 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
             time.sleep(RELOAD_SETTLE_SECONDS if timer else HOTKEY_RELOAD_SETTLE_SECONDS)
             if not check_window(meta):
                 rollback_folders()
-                return failed('게임 창 변경 · 폴더 복구 완료')
+                return failed('游戏窗口已切换 · 文件夹已恢复')
             if switches:
                 # These packages use persistent variables. F10 saves and restores the selections.
                 error=send_packs()
                 if error:
                     rollback_folders()
-                    return failed(error+' · 일반 스킨 변경 복구')
+                    return failed(error+' · 普通皮肤更改已恢复')
                 if not check_window(meta):
                     rollback_folders()
-                    return failed('게임 창 변경 · 일반 스킨 변경 복구')
+                    return failed('游戏窗口已切换 · 普通皮肤更改已恢复')
             phase('reload')
             try:
                 held=keys()
@@ -336,26 +336,26 @@ def execute_live(detector,manager,executables,scope,send_reload,*,
             except ReloadDeliveryUncertain as exc:
                 if event is not None:event.update(committed=True,outcome='reload_uncertain')
                 # A successful DOWN may already have triggered reload.
-                return failed(summary+' / 폴더 변경 유지, F10 전달 불확실: '+str(exc)+' / F10 수동 확인 필요')
+                return failed(summary+' / 保留文件夹更改，F10 发送结果不确定：'+str(exc)+' / 需要手动确认 F10')
             except Exception as exc:
                 rollback_folders()
                 if isinstance(exc,ModifierBlocked):
                     if can_wait and not switches:continue
-                    return failed(str(exc)+" / 폴더 복구 완료")
+                    return failed(str(exc)+" / 文件夹已恢复")
                 raise
             if event is not None:event.update(committed=True,reload_sent=True,outcome='reload_sent')
-            return summary+' / F10 전송 완료 (게임 리로드 확인 필요)'
+            return summary+' / F10 已发送（需在游戏内确认重载）'
     except CancelledError:
         raise
     except ModifierBlocked as exc:
         return failed(str(exc))
     except RecognitionTimeout:
-        return failed('인식 시간 초과 · 다시 시도하세요.')
+        return failed('识别超时 · 请重试。')
     except PermissionError as exc:
-        return failed(f'Mods 폴더에 쓸 수 없습니다. 실행 권한과 파일 잠금을 확인하세요. · {exc}')
+        return failed(f'无法写入 Mods 文件夹，请检查运行权限与文件占用。 · {exc}')
     except Exception as exc:
         if fast is not None:fast.invalidate()
-        return failed('작업 중단: '+str(exc))
+        return failed('操作已中断：'+str(exc))
     finally:
         if detector is not None:
             detector.engine.deadline=None

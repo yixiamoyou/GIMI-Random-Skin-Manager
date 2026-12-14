@@ -9,13 +9,13 @@ class SkinSettingsWindow:
         self.database = database
 
         self.window = tk.Toplevel(parent)
-        self.window.title("캐릭터별 스킨 설정")
+        self.window.title("按角色皮肤设置")
         self.window.geometry("720x650")
         self.window.minsize(600, 500)
 
         self.character = tk.StringVar()
         self.preferred = tk.StringVar()
-        self.status = tk.StringVar(value="캐릭터를 선택하세요.")
+        self.status = tk.StringVar(value="请选择角色。")
 
         self.characters = sorted(
             database.data["characters"].keys(),
@@ -34,13 +34,13 @@ class SkinSettingsWindow:
 
         ttk.Label(
             main,
-            text="캐릭터별 스킨 설정",
+            text="按角色皮肤设置",
             font=("Segoe UI", 17, "bold")
         ).pack(anchor="w", pady=(0, 12))
 
         # Character selection
         character_frame = ttk.LabelFrame(
-            main, text="캐릭터 선택", padding=10
+            main, text="选择角色", padding=10
         )
         character_frame.pack(fill="x")
 
@@ -58,7 +58,7 @@ class SkinSettingsWindow:
 
         # Preferred skin
         preferred_frame = ttk.LabelFrame(
-            main, text="최우선 스킨 (1개)", padding=10
+            main, text="首位皮肤（1 个）", padding=10
         )
         preferred_frame.pack(fill="x", pady=10)
 
@@ -73,15 +73,15 @@ class SkinSettingsWindow:
 
         ttk.Button(
             preferred_frame,
-            text="지정 해제",
+            text="取消指定",
             command=lambda: self.preferred.set("")
         ).pack(side="left", padx=(8, 0))
 
         ttk.Label(
             preferred_frame,
             text=(
-                "선호 스킨은 랜덤 후보에도 포함됩니다.\n"
-                "랜덤 확률을 높이지는 않습니다."
+                "首选皮肤也会包含在随机候选中。"
+                "不会提高随机概率。"
             ),
             justify="left"
         ).pack(anchor="w", pady=(8, 0))
@@ -89,7 +89,7 @@ class SkinSettingsWindow:
         # Excluded skins
         excluded_frame = ttk.LabelFrame(
             main,
-            text="제외 스킨 (여러 개 선택 가능)",
+            text="排除皮肤（可多选）",
             padding=10
         )
         excluded_frame.pack(
@@ -99,8 +99,8 @@ class SkinSettingsWindow:
         ttk.Label(
             excluded_frame,
             text=(
-                "선택한 스킨은 랜덤 및 선호 복구에서 "
-                "폴더 상태를 변경하지 않습니다."
+                "所选皮肤在随机与首选恢复中"
+                "不会更改文件夹状态。"
             ),
             wraplength=650
         ).pack(anchor="w", pady=(0, 8))
@@ -133,20 +133,20 @@ class SkinSettingsWindow:
 
         ttk.Button(
             select_buttons,
-            text="전체 선택",
+            text="全选",
             command=self.select_all
         ).pack(side="left")
 
         ttk.Button(
             select_buttons,
-            text="전체 해제",
+            text="全部取消",
             command=self.clear_selection
         ).pack(side="left", padx=6)
 
         # Save
         ttk.Button(
             main,
-            text="설정 저장",
+            text="保存设置",
             command=self.save
         ).pack(fill="x", pady=(12, 5))
 
@@ -191,7 +191,7 @@ class SkinSettingsWindow:
                 self.skin_list.selection_set(index)
 
         self.status.set(
-            f"{character}: 스킨 {len(skins)}개"
+            f"{character}：皮肤 {len(skins)}个"
         )
 
     def select_all(self):
@@ -225,12 +225,12 @@ class SkinSettingsWindow:
             # Validate all settings before modifying data.
             if preferred and preferred not in info["known_skins"]:
                 raise ValueError(
-                    "최우선 스킨이 존재하지 않습니다."
+                    "首位皮肤不存在。"
                 )
 
             if preferred in excluded:
                 raise ValueError(
-                    "최우선 스킨은 제외 목록에 넣을 수 없습니다."
+                    "首位皮肤不能加入排除列表。"
                 )
 
             # Save both settings together.
@@ -240,19 +240,19 @@ class SkinSettingsWindow:
             self.database.save()
 
             self.status.set(
-                f"저장 완료: 최우선 {preferred or '미지정'} / "
-                f"제외 {len(excluded)}개"
+                f"保存完成：首位 {preferred or '未指定'} / "
+                f"排除 {len(excluded)}个"
             )
 
             messagebox.showinfo(
-                "저장 완료",
-                f"{character} 스킨 설정을 저장했습니다.",
+                "保存完成",
+                f"{character} 皮肤设置已保存。",
                 parent=self.window
             )
 
         except Exception as e:
             messagebox.showerror(
-                "저장 오류",
+                "保存错误",
                 str(e),
                 parent=self.window
             )

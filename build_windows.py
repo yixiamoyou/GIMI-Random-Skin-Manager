@@ -76,9 +76,9 @@ def installed_versions():
                 command='python -m pip install "watchdog>=4,<7"'
             else:
                 command='python -m pip install -r requirements_ocr_release.txt'
-            raise SystemExit(f'빌드에 필요한 Python 모듈이 없습니다 · {package}\n'
-                             f'이 명령을 실행한 뒤 build_windows.cmd를 다시 실행하세요.\n{command}\n'
-                             f'현재 빌드 Python · {sys.executable}') from None
+            raise SystemExit(f'缺少构建所需的 Python 模块 · {package}\n'
+                             f'请执行此命令后重新运行 build_windows.cmd。\n{command}\n'
+                             f'当前构建 Python · {sys.executable}') from None
         print(package,versions[package],flush=True)
     return versions
 
@@ -117,7 +117,7 @@ def main():
     stage_models()
     run(sys.executable,'-m','PyInstaller','--clean','--noconfirm',str(ROOT/'RSM.spec'))
     dist=ROOT/'dist'/NAME
-    shutil.copy2(ROOT/'USER_README_KO.txt',dist/'README.txt')
+    shutil.copy2(ROOT/'USER_README_ZH.md',dist/'README.txt')
     (dist/'build_versions.json').write_text(json.dumps(versions,indent=2),encoding='utf8')
     collect_notices(dist/'third_party_notices')
     # Publish the ZIP only after archive creation completes successfully.

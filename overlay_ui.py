@@ -137,7 +137,7 @@ class Overlay:
         self.app=app; self.model=app.overlay_model;self.root=app.root
         self.win=self.make_main_window()
         self.stage=0;self.theme=getattr(app,'config',{}).get('overlay_theme','dark');self.theme=self.theme if self.theme in THEMES else 'dark';self.store=PreviewStore(user_file('overlay_previews.json'));self.clicks=Clicks(self.root);self.action_clicks=ActionClicks()
-        self.search=tk.StringVar();self.message=tk.StringVar(value='F9 온필드 · F11 파티')
+        self.search=tk.StringVar();self.message=tk.StringVar(value='F9 场上 · F11 队伍')
         self.cache=PreviewCache();self.icon_sources={};self.arc_release=None;self.pending_icon_skin=None;self.party_decoder=None;self.preview_paths=OrderedDict();self.skin_snapshot={};self.draw_epoch=0;self.layout_signature=None;self.scroll_key=None;self.scroll_value=0.;self.grid_canvas=None;self.portraits={};self.portrait_index=None;self.editor=None;self.drag=None
         self.party_pack_previews={}
         self.icon_entry_sources=OrderedDict()
@@ -275,7 +275,7 @@ class Overlay:
         w=self.toast
         if w is None or not w.winfo_exists():
             w=tk.Toplevel(self.root);w.withdraw();self.toast=w;w.overrideredirect(True);w.attributes('-topmost',True);w.configure(bg=self.c['panel'])
-            self.label(w,'알림',bg=self.c['bg'],font=TOAST_TITLE_FONT,anchor='w',
+            self.label(w,'提示',bg=self.c['bg'],font=TOAST_TITLE_FONT,anchor='w',
                        padx=self.px(TOAST_PADDING_X),pady=self.px(TOAST_TITLE_PADDING_Y)).pack(fill='x')
             self.toast_label=self.label(w,msg,anchor='w',justify='left',wraplength=self.px(TOAST_WRAP),
                                        padx=self.px(TOAST_PADDING_X),pady=self.px(TOAST_BODY_PADDING_Y),
@@ -328,8 +328,8 @@ class Overlay:
             padx=self.px(7),font=('Segoe UI',10,'bold'))
         self.sync_heading.pack(side='left',fill='x',expand=True)
         self.sync_heading_default_padding=self.sync_heading.cget('pady')
-        self.sync_cancel=self.button(header,'취소',self.app.cancel_party_sync)
-        self.sync_detail_button=self.button(header,'상세',self.show_party_sync_detail)
+        self.sync_cancel=self.button(header,'取消',self.app.cancel_party_sync)
+        self.sync_detail_button=self.button(header,'详情',self.show_party_sync_detail)
         self.sync_detail_button.bind('<Enter>',lambda _:self.party_sync_hover(True))
         self.sync_detail_button.bind('<Leave>',lambda _:self.party_sync_hover(False))
         self.sync_hint=self.label(window,'',anchor='w',justify='left',
@@ -1922,15 +1922,15 @@ class Overlay:
             compact=dict(font=('Segoe UI',9),padx=self.px(4),pady=self.px(1))
             self.all_button=self.button(controls,'ALL',self.open_all_menu,**compact)
             self.all_button.bind('<Enter>',lambda event:self.open_all_menu())
-            self.party_form_button=self.button(controls,'파티 편성',self.open_party_composition,**compact)
+            self.party_form_button=self.button(controls,'队伍编成',self.open_party_composition,**compact)
             self.party_form_button.bind('<Enter>',lambda event:self.open_party_composition())
-            apply=self.button(controls,'적용 · F10',lambda:self.app.overlay_reload(explicit=True),**compact)
+            apply=self.button(controls,'应用 · F10',lambda:self.app.overlay_reload(explicit=True),**compact)
             for column,button in enumerate((self.all_button,self.party_form_button,apply)):
                 controls.grid_columnconfigure(column,weight=1,uniform='party_actions',minsize=self.px(63))
                 button.grid(row=0,column=column,sticky='nsew',padx=self.px(2))
         else:
             footer.pack(side='bottom',fill='x',ipady=self.px(2))
-            self.button(footer,'적용 · F10',lambda:self.app.overlay_reload(explicit=True),padx=6).pack(side='right',padx=self.px(6))
+            self.button(footer,'应用 · F10',lambda:self.app.overlay_reload(explicit=True),padx=6).pack(side='right',padx=self.px(6))
             self.party_view_button=self.button(footer,'📖',self.toggle_party_view,padx=5,pady=self.px(2),
                 **self.party_view_colors(page.party_view))
             self.party_view_button.pack(side='right',padx=self.px(2))
@@ -2011,21 +2011,21 @@ class Overlay:
         stamp = self.model.party_stamp
         if self.model.complete or self.model.party_manual:
             if len(members) == 1 and stamp:
-                fields.append(f'파티 {stamp}')
+                fields.append(f'队伍 {stamp}')
             elif len(members) > 1:
                 names = (footer_character_name(db, cid) for cid in members)
-                initials = ''.join('행' if name == '여행자' else name[:1] for name in names)
-                party = f'파티 {initials}'
+                initials = ''.join('旅' if name == '旅行者' else name[:1] for name in names)
+                party = f'队伍 {initials}'
                 if self.model.party_manual:
-                    party += ' (UI 지정)'
+                    party += '（UI 指定）'
                 if stamp:
                     party += f' {stamp}'
                 fields.append(party)
         active = self.model.tracked_active
-        name = footer_character_name(db, active, full=True) if active else '미확인'
-        fields.append(f'온필드 {name}')
+        name = footer_character_name(db, active, full=True) if active else '未确认'
+        fields.append(f'场上 {name}')
         if self.model.pending:
-            fields.append(f'대기 {len(self.model.pending)}')
+            fields.append(f'等待 {len(self.model.pending)}')
         return ' · '.join(fields)
 
     def outside_settings(self,event):
@@ -2048,46 +2048,46 @@ class Overlay:
         if w is not None and w.winfo_exists():w.destroy()
         self.arm_fade()
         try:self.app.save_config()
-        except Exception as exc:self.status('설정 저장 실패: '+str(exc))
+        except Exception as exc:self.status('设置保存失败：'+str(exc))
     def input_help(self,content):
         for title,entries in (
-            ('키보드',(
-                ('F9','현재 조작 중인 캐릭터의 스킨을 랜덤 변경합니다.'),
-                ('F11','현재 파티 캐릭터들의 스킨을 랜덤 변경합니다'),
-                ('F10','게임에서 준비된 스킨을 리로드합니다.'),
-                ('Alt + R','준비된 스킨을 F10과 같은 방식으로 리로드합니다.'),
-                ('Alt + `','팝업을 열고 포커스를 줍니다. 열린 팝업을 닫을 때는 게임에 포커스를 돌려줍니다.'),
-                ('Alt + Q / E','팝업이 닫혀 있으면 온필드 패키지의 스킨을 앞뒤로 바꿉니다. Status에서는 창을 전환합니다.'),
-                ('`','창 전환과 캐릭터 전환 상태를 바꿉니다. 팝업이 닫혀 있으면 다시 엽니다.'),
-                ('방향키','Party는 좌우로 캐릭터, 상하로 스킨을 고릅니다. Collection은 반대입니다.'),
+            ('键盘',(
+                ('F9','随机更换当前操控角色的皮肤。'),
+                ('F11','随机更换当前队伍角色的皮肤'),
+                ('F10','在游戏中重载已准备好的皮肤。'),
+                ('Alt + R','以与 F10 相同的方式重载已准备好的皮肤。'),
+                ('Alt + `','打开弹窗并给予焦点；关闭时把焦点还给游戏。'),
+                ('Alt + Q / E','弹窗关闭时前后切换场上皮肤包的皮肤；在状态窗口中切换窗口。'),
+                ('`','切换窗口/角色模式；弹窗关闭时重新打开。'),
+                ('方向键','队伍页左右选角色、上下选皮肤；收藏页相反。'),
             )),
-            ('마우스',(
-                ('Party 카드에 마우스 올리기','카드의 캐릭터를 바로 선택합니다.'),
-                ('한 번 클릭','카드·스킨을 선택하거나 버튼에 표시된 변경을 준비합니다.'),
-                ('두 번 클릭','같은 스킨이나 적용 동작을 다시 누르면 리로드합니다.'),
-                ('Party 카드 본문 두 번 클릭','미리보기와 버튼 바깥을 누르면 해당 캐릭터의 일반 Collection을 엽니다.'),
-                ('파티 전용 Collection 캐릭터 두 번 클릭','미리보기 바깥의 캐릭터 영역을 누르면 해당 캐릭터의 일반 Collection을 엽니다.'),
-                ('휠','Party 미리보기와 Collection의 스킨 목록에서 스킨을 넘깁니다. 일반 Collection의 아이콘 보기에서는 캐릭터를 이동합니다.'),
-                ('게임에서 휠','팝업이 닫혀 있어도 로드된 온필드 패키지 스킨을 넘깁니다.'),
-                ('팝업이 열린 상태에서 휠','파티 전용 Collection에서는 캐릭터를 넘깁니다. 온필드 패키지가 없으면 Party와 목록 보기에서는 스킨을, 아이콘 보기에서는 캐릭터를 넘깁니다.'),
-                ('이미지 편집 휠','미리보기의 크롭 크기를 조정합니다.'),
-                ('좌우 드래그','파티 전용 Collection의 아치를 돌립니다. 손을 떼면 선택한 스킨을 준비합니다.'),
-                ('카드 드래그','Party에 보이는 카드 순서를 수동으로 정렬합니다.'),
-                ('오른쪽 클릭','Collection 목록 보기의 미리보기에서 스킨 파일을 관리합니다. 다른 미리보기에서는 현재 적용 스킨을 확인하고, Collection 여백에서는 캐릭터 지정 메뉴를 엽니다.'),
+            ('鼠标',(
+                ('鼠标悬停队伍卡片','直接选择卡片上的角色。'),
+                ('单击','选择卡片/皮肤，或准备按钮显示的更改。'),
+                ('双击','对同一皮肤或应用动作再次点击即重载。'),
+                ('双击队伍卡片正文','点击预览与按钮之外可打开该角色的普通收藏。'),
+                ('双击队伍专用收藏中的角色','点击预览外的角色区域可打开该角色的普通收藏。'),
+                ('滚轮','在队伍预览与收藏皮肤列表中翻皮肤；普通收藏图标视图下翻角色。'),
+                ('游戏内滚轮','弹窗关闭也能翻动已加载的场上皮肤包皮肤。'),
+                ('弹窗打开时滚轮','队伍专用收藏中翻角色；没有场上皮肤包时，队伍与列表视图翻皮肤，图标视图翻角色。'),
+                ('图片编辑滚轮','调整预览裁剪大小。'),
+                ('左右拖动','转动队伍专用收藏的弧形列表；松手准备所选皮肤。'),
+                ('卡片拖动','手动排序队伍中显示的卡片。'),
+                ('右键','在收藏列表视图预览中管理皮肤文件；其他预览处查看当前皮肤，空白处打开角色指定菜单。'),
             )),
-            ('아이콘',(
-                ('★ / ☆','최우선 스킨으로 지정하거나 불러옵니다. 캐릭터마다 하나만 지정할 수 있습니다.'),
-                ('✎','출력할 미리보기를 조정합니다.'),
-                ('🐞︎','제외한 스킨만 표시해 고장 난 스킨을 확인하고 고칠 수 있게 합니다.'),
-                ('⊘','스킨을 변경 후보에서 제외하거나 제외를 해제합니다.'),
-                ('⌘','RSM 스킨 패키지를 켜거나 이전 스킨으로 되돌립니다.'),
-                ('ALL','마우스를 올리면 파티 전체의 스킨 변경과 디버그 메뉴가 열립니다. ⌘는 파티 패키지를 한 번에 켜거나 끕니다.'),
-                ('파티 편성','마우스를 올리면 파티 편성 보관·불러오기·갱신 메뉴가 열립니다.'),
-                ('⬚','팝업에 보이는 파티 편성을 보관합니다.'),
-                ('▣','보관한 파티 편성을 팝업에 다시 불러옵니다.'),
-                ('⭳','마지막으로 확인한 필드 파티를 불러옵니다. 필드 기록이 없으면 마지막 팝업 편성을 불러옵니다.'),
-                ('↻','게임 HUD에서 현재 파티 편성을 갱신합니다.'),
-                ('📖','ALL에서 다음에 열 Collection을 고릅니다. 파티 전용 보기에서 일반 보기로 전환하면 지금 선택한 캐릭터를 엽니다.'),
+            ('图标',(
+                ('★ / ☆','设为首位皮肤或载入；每个角色只能指定一个。'),
+                ('✎','调整输出的预览图。'),
+                ('🐞︎','只显示被排除的皮肤，便于检查修复有问题的皮肤。'),
+                ('⊘','把皮肤从候选中排除或取消排除。'),
+                ('⌘','开启 RSM 皮肤包或回到之前的皮肤。'),
+                ('ALL','悬停打开整队皮肤更改与调试菜单；⌘ 一键开关队伍皮肤包。'),
+                ('队伍编成','悬停打开队伍编成的保存·读取·刷新菜单。'),
+                ('⬚','保存弹窗中显示的队伍编成。'),
+                ('▣','把保存的队伍编成重新载入弹窗。'),
+                ('⭳','载入最后确认的大世界队伍；没有记录时载入最后的弹窗编成。'),
+                ('↻','从游戏 HUD 刷新当前队伍编成。'),
+                ('📖','在 ALL 中选择下次打开的收藏；从队伍专用切换回普通时打开当前角色。'),
             ))
         ):
             header=self.label(content,title,anchor='w',font=('Segoe UI',12,'bold'))
@@ -2118,7 +2118,7 @@ class Overlay:
         header.grid_columnconfigure(1,weight=1)
         back=self.button(header,' ',lambda:page(),width=2,state='disabled',bg=self.c['bg'])
         back.grid(row=0,column=0,padx=5)
-        title=self.label(header,'설정',bg=self.c['bg'],font=('Segoe UI',12,'bold'),anchor='w')
+        title=self.label(header,'设置',bg=self.c['bg'],font=('Segoe UI',12,'bold'),anchor='w')
         title.grid(row=0,column=1,sticky='ew',padx=8)
         close_button=self.button(header,'✕',close,width=2)
         close_button.grid(row=0,column=2,padx=5)
@@ -2162,32 +2162,32 @@ class Overlay:
                 if description:text(description,content)
                 return content
             if section is None:
-                for label,icon in [('화면','◐'),('입력','⌨'),('여행자 설정','◇'),('트래킹 경로','▣'),('고급 설정','⛭'),('RSM 통합 스킨','⌘'),('프로그램 종료','⏻')]:btn(icon+'  '+label+'  ›',lambda a=label:page(a),fg=self.c['ban'] if label=='프로그램 종료' else self.c['text'])
-            elif section=='화면':
-                appearance=group('테마와 불투명도')
-                btn('현재 테마 · '+('다크' if self.theme=='dark' else '라이트'),
+                for label,icon in [('画面','◐'),('输入','⌨'),('旅行者设置','◇'),('跟踪路径','▣'),('高级设置','⛭'),('RSM 集成皮肤','⌘'),('退出程序','⏻')]:btn(icon+'  '+label+'  ›',lambda a=label:page(a),fg=self.c['ban'] if label=='退出程序' else self.c['text'])
+            elif section=='画面':
+                appearance=group('主题与不透明度')
+                btn('当前主题 · '+('深色' if self.theme=='dark' else '浅色'),
                     lambda:self.toggle_theme(lambda:page(section)),appearance)
                 def opacity(value):
                     self.alpha=float(value)
                     self.set_alpha(self.effective_alpha())
                     self.app.config['overlay_alpha']=self.alpha
-                slider=tk.Scale(appearance,label='불투명도',from_=.35,to=1.,resolution=.01,
+                slider=tk.Scale(appearance,label='不透明度',from_=.35,to=1.,resolution=.01,
                                 orient='horizontal',showvalue=True,bg=self.c['panel'],fg=self.c['text'],
                                 highlightthickness=0,troughcolor=self.c['tile'],command=opacity,
                                 font=self.font())
                 slider.set(self.alpha)
                 slider.pack(fill='x')
-                transition=group('창 전환 애니메이션')
+                transition=group('窗口切换动画')
                 animation_enabled=tk.BooleanVar(master=w,value=self.window_animation)
                 checklabel=tk.StringVar(master=w)
                 def update_check_label():
                     mark='☑' if animation_enabled.get() else '☐'
-                    checklabel.set(mark+'  Status·Party·Collection 전환에 사용')
+                    checklabel.set(mark+'  用于状态·队伍·收藏切换')
                 def save_transition():
                     try:self.set_window_animation(animation_enabled.get())
                     except OSError as exc:
                         animation_enabled.set(self.window_animation)
-                        self.status('설정 저장 실패: '+str(exc))
+                        self.status('设置保存失败：'+str(exc))
                     update_check_label()
                 update_check_label()
                 tk.Checkbutton(transition,textvariable=checklabel,variable=animation_enabled,command=save_transition,
@@ -2203,13 +2203,13 @@ class Overlay:
                     except OSError as exc:
                         self.app.config['overlay_hide_status_hotkeys']=previous
                         hide_status.set(previous)
-                        self.status('설정 저장 실패 · '+str(exc))
-                tk.Checkbutton(transition,text='Status 창 끄기',variable=hide_status,command=save_hide_status,
+                        self.status('设置保存失败 · '+str(exc))
+                tk.Checkbutton(transition,text='关闭状态窗口',variable=hide_status,command=save_hide_status,
                                bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                activebackground=self.c['panel'],activeforeground=self.c['text'],
                                font=self.font(),anchor='w').pack(fill='x',pady=(self.px(4),0))
-                text('F9, F11, Alt+R로 닫힌 Status 창을 열지 않습니다.',transition)
-                motion=group('모션 프레임 (FPS)','창 전환과 스크롤에 적용합니다. 기존 간격은 약 67 FPS입니다.')
+                text('F9、F11、Alt+R 不会打开已关闭的状态窗口。',transition)
+                motion=group('动画帧率 (FPS)','应用于窗口切换与滚动；原有间隔约为 67 FPS。')
                 rates=tk.Frame(motion,bg=self.c['panel'])
                 rates.pack(fill='x',pady=(self.px(4),0))
                 rate_buttons={}
@@ -2223,12 +2223,12 @@ class Overlay:
                 for column,rate in enumerate(MOTION_RATES):
                     selected=rate==self.motion_fps
                     rates.grid_columnconfigure(column,weight=1,uniform='fps')
-                    button=self.button(rates,str(rate) if rate else '기존',lambda value=rate:save_motion_rate(value),
+                    button=self.button(rates,str(rate) if rate else '原有',lambda value=rate:save_motion_rate(value),
                                        padx=self.px(3),bg=self.c['accent'] if selected else self.c['tile'],
                                        fg=self.c['bg'] if selected else self.c['text'])
                     button.grid(row=0,column=column,sticky='ew',padx=1)
                     rate_buttons[rate]=button
-                display=group('창 표시 방식')
+                display=group('窗口显示方式')
                 modes=tk.Frame(display,bg=self.c['panel'])
                 modes.pack(fill='x',pady=self.px(4))
                 buttons={}
@@ -2238,7 +2238,7 @@ class Overlay:
                         active=value==mode
                         button.configure(bg=self.c['accent'] if active else self.c['tile'],
                                          fg=self.c['bg'] if active else self.c['text'])
-                for column,(mode,label) in enumerate((('pin','고정'),('fade','페이드아웃'),('hide','숨김'))):
+                for column,(mode,label) in enumerate((('pin','固定'),('fade','淡出'),('hide','隐藏'))):
                     modes.grid_columnconfigure(column,weight=1,uniform='modes')
                     selected=self.display_mode==mode
                     button=buttons[mode]=self.button(modes,DISPLAY_MODE_ICONS[mode]+' '+label,
@@ -2246,12 +2246,12 @@ class Overlay:
                                 bg=self.c['accent'] if selected else self.c['tile'],
                                 fg=self.c['bg'] if selected else self.c['text'])
                     button.grid(row=0,column=column,sticky='ew',padx=1)
-                delay=group('숨김 대기 시간','페이드아웃 또는 숨김을 선택했을 때 적용합니다. 숨김은 제목바를 남깁니다.')
+                delay=group('隐藏等待时间','选择淡出或隐藏时生效；隐藏会保留标题栏。')
                 seconds=tk.IntVar(value=self.fade_seconds)
                 row=tk.Frame(delay,bg=self.c['panel'])
                 row.pack(fill='x',pady=(self.px(5),0))
                 tk.Spinbox(row,from_=1,to=120,textvariable=seconds,width=5,font=self.font()).pack(side='left')
-                self.label(row,'초',font=('Segoe UI',10)).pack(side='left',padx=self.px(5))
+                self.label(row,'秒',font=('Segoe UI',10)).pack(side='left',padx=self.px(5))
                 def save_seconds():
                     try:
                         value=int(seconds.get())
@@ -2260,14 +2260,14 @@ class Overlay:
                         self.app.config['overlay_fade_seconds']=value
                         self.app.save_config()
                         self.activity()
-                        feedback.configure(text='대기 시간 저장됨')
-                    except (ValueError,tk.TclError):feedback.configure(text='1~120초를 입력하세요.')
-                self.button(row,'저장',save_seconds).pack(side='right')
+                        feedback.configure(text='等待时间已保存')
+                    except (ValueError,tk.TclError):feedback.configure(text='请输入 1~120 秒。')
+                self.button(row,'保存',save_seconds).pack(side='right')
                 feedback=self.label(delay,'',anchor='w',fg=self.c['muted'],font=('Segoe UI',10))
                 feedback.pack(fill='x')
-            elif section=='입력':
+            elif section=='输入':
                 self.input_help(body)
-            elif section=='여행자 설정':
+            elif section=='旅行者设置':
                 current,old_name=self.app.traveler_setting()
                 variant=tk.StringVar(value=current)
                 name=tk.StringVar(value=old_name)
@@ -2275,7 +2275,7 @@ class Overlay:
                     tk.Radiobutton(body,text=label,value=value,variable=variant,bg=self.c['panel'],
                         fg=self.c['text'],selectcolor=self.c['tile'],activebackground=self.c['panel'],
                         anchor='w',font=self.font()).pack(fill='x')
-                text('게임 HUD에 닉네임이 뜨면 같은 이름을 입력하세요.')
+                text('如果游戏 HUD 显示昵称，请输入相同名称。')
                 ttk.Entry(body,textvariable=name).pack(fill='x',pady=self.px(4))
                 feedback=self.label(body,'',anchor='w',fg=self.c['ban'],wraplength=self.px(250))
                 feedback.pack(fill='x')
@@ -2283,17 +2283,17 @@ class Overlay:
                     try:self.app.set_traveler_setting(variant.get(),name.get())
                     except (OSError,ValueError) as exc:feedback.configure(text=str(exc));return
                     page()
-                btn('저장',save_traveler)
-            elif section=='트래킹 경로':
-                text(self.app.mods_path.get() or 'Mods 폴더 미설정')
+                btn('保存',save_traveler)
+            elif section=='跟踪路径':
+                text(self.app.mods_path.get() or '未设置 Mods 文件夹')
                 def browse():
                     self.modal=True;self.cancel_fade()
-                    try:path=filedialog.askdirectory(parent=w,title='Mods 폴더 선택')
+                    try:path=filedialog.askdirectory(parent=w,title='选择 Mods 文件夹')
                     finally:self.modal=False;self.activity()
                     if path:self.app.mods_path.set(path);self.app.refresh();page(section)
-                btn('폴더 선택',browse);btn('새로고침',lambda:(self.app.refresh(),page(section)))
-            elif section=='고급 설정':
-                timer=group('스킨 타이머','설정한 시간마다 선택한 범위의 스킨을 자동으로 변경합니다.')
+                btn('选择文件夹',browse);btn('刷新',lambda:(self.app.refresh(),page(section)))
+            elif section=='高级设置':
+                timer=group('皮肤定时器','每隔设定时间自动更换所选范围的皮肤。')
                 timer_enabled=tk.BooleanVar(master=w,value=bool(self.app.config.get('global_random_enabled',False)))
                 timer_min=timer_minimum(self.app.config)
                 timer_interval=tk.StringVar(master=w,value=str(self.app.random_timer_seconds()))
@@ -2301,45 +2301,45 @@ class Overlay:
                 timer_quiet=tk.BooleanVar(master=w,value=bool(self.app.config.get('global_random_quiet',False)))
                 row=tk.Frame(timer,bg=self.c['panel'])
                 row.pack(fill='x',pady=self.px(4))
-                tk.Checkbutton(row,text='사용',variable=timer_enabled,bg=self.c['panel'],fg=self.c['text'],
+                tk.Checkbutton(row,text='启用',variable=timer_enabled,bg=self.c['panel'],fg=self.c['text'],
                                selectcolor=self.c['tile'],activebackground=self.c['panel'],font=self.font()).pack(side='left')
                 tk.Spinbox(row,from_=timer_min,to=600,textvariable=timer_interval,width=5,font=self.font()).pack(side='left',padx=self.px(5))
-                self.label(row,'초',font=('Segoe UI',10)).pack(side='left')
+                self.label(row,'秒',font=('Segoe UI',10)).pack(side='left')
                 def save_timer():
                     try:
                         value=int(timer_interval.get())
                         if not timer_min<=value<=600:raise ValueError
                         use_timer=timer_enabled.get()
                         self.app.configure_random_timer(use_timer,value,timer_scope.get(),quiet=timer_quiet.get())
-                        feedback.configure(text=f'타이머 켜짐 · {value}초 후부터 적용' if use_timer else '타이머 꺼짐')
-                    except (ValueError,tk.TclError):feedback.configure(text=f'{timer_min}~600초를 입력하세요.')
-                    except OSError as exc:feedback.configure(text=f'타이머 설정 저장 실패 · {exc}')
-                self.button(row,'저장',save_timer).pack(side='right')
+                        feedback.configure(text=f'定时器已开启 · {value} 秒后开始应用' if use_timer else '定时器已关闭')
+                    except (ValueError,tk.TclError):feedback.configure(text=f'{timer_min}请输入 ~600 秒。')
+                    except OSError as exc:feedback.configure(text=f'定时器设置保存失败 · {exc}')
+                self.button(row,'保存',save_timer).pack(side='right')
                 scope_row=tk.Frame(timer,bg=self.c['panel'])
                 scope_row.pack(fill='x',pady=(0,self.px(4)))
-                self.label(scope_row,'변경 범위',font=('Segoe UI',10)).pack(side='left',padx=(0,self.px(4)))
+                self.label(scope_row,'更改范围',font=('Segoe UI',10)).pack(side='left',padx=(0,self.px(4)))
                 for timer_mode,label in TIMER_SCOPES.items():
                     tk.Radiobutton(scope_row,text=label,value=timer_mode,variable=timer_scope,padx=self.px(2),
                                    bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                    activebackground=self.c['panel'],activeforeground=self.c['text'],
                                    font=self.font(10)).pack(side='left')
-                tk.Checkbutton(timer,text='상태 메시지 끄기',variable=timer_quiet,
+                tk.Checkbutton(timer,text='关闭状态提示',variable=timer_quiet,
                                bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                activebackground=self.c['panel'],activeforeground=self.c['text'],
                                font=self.font()).pack(anchor='w')
                 feedback=self.label(timer,'',anchor='w',fg=self.c['muted'],font=('Segoe UI',10))
                 feedback.pack(fill='x')
-                operations=group('전체 컬렉션 작업','등록된 모든 캐릭터에 적용합니다.')
-                for label,mode in (('현재 스킨을 최우선으로 등록','mark'),('최우선 스킨으로 변경','preferred'),
-                                   ('랜덤 스킨으로 변경','random'),('기본 스킨으로 변경','default')):
+                operations=group('全部收藏操作','应用到所有已注册角色。')
+                for label,mode in (('把当前皮肤设为首位','mark'),('更换为首位皮肤','preferred'),
+                                   ('更换为随机皮肤','random'),('更换为默认皮肤','default')):
                     def execute(m=mode,l=label):
                         self.modal=True
                         self.cancel_fade()
-                        try:ok=messagebox.askyesno('전체 컬렉션 작업','모든 등록 캐릭터에 '+l+' 작업을 실행할까요?',parent=w)
+                        try:ok=messagebox.askyesno('全部收藏操作','对所有已注册角色'+l+' 执行该操作吗？',parent=w)
                         finally:self.modal=False;self.activity()
                         if ok:self.app.overlay_global(m)
                     btn(label,execute,operations)
-                scope_group=group('스킨 적용 범위','범위 밖에서는 게임에 기본 스킨이 적용됩니다. Collection에서 고른 스킨은 저장됩니다.')
+                scope_group=group('皮肤应用范围','范围之外游戏内应用默认皮肤；收藏中选择的皮肤会被保存。')
                 scope=getattr(self.app.manager,'scope',None)
                 scope_value=tk.StringVar(master=w,value=scope.mode if scope is not None else 'all')
                 keep_traveler=tk.BooleanVar(master=w,value=getattr(scope,'keep_traveler',False))
@@ -2362,22 +2362,22 @@ class Overlay:
                                    bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                    activebackground=self.c['panel'],activeforeground=self.c['text'],
                                    font=self.font(),anchor='w').pack(fill='x')
-                text('온 필드 범위의 F11은 마지막으로 확인한 온필드 스킨을 랜덤 변경합니다.',scope_group)
-                tk.Checkbutton(scope_group,text='여행자 스킨 항상 적용',variable=keep_traveler,
+                text('场上范围的 F11 会随机更换最后确认的场上皮肤。',scope_group)
+                tk.Checkbutton(scope_group,text='始终应用旅行者皮肤',variable=keep_traveler,
                                command=lambda:change_scope(keep_traveler=keep_traveler.get()),
                                bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                activebackground=self.c['panel'],activeforeground=self.c['text'],
                                font=self.font(),anchor='w').pack(fill='x')
-                text('온필드나 파티 밖에서도 루미네와 아이테르의 스킨 선택을 적용합니다.',scope_group)
+                text('荧与空不在场上或队伍中时也应用其皮肤选择。',scope_group)
                 scope_feedback.pack(fill='x')
-                hud=group('HUD 변경 시간','숫자키 입력 후 온필드 번호판을 처음 확인할 때까지 기다리는 시간입니다.')
+                hud=group('HUD 切换时间','按下数字键后等待首次确认场上号码牌的时间。')
                 hud_row=tk.Frame(hud,bg=self.c['panel'])
                 hud_row.pack(fill='x',pady=self.px(4))
                 hud_delay=tk.StringVar(master=w,value=f'{hud_change_delay_ms(self.app.config)/1000:.2f}')
                 tk.Spinbox(hud_row,from_=HUD_CHANGE_DELAY_MIN_MS/1000,to=HUD_CHANGE_DELAY_MAX_MS/1000,
                            increment=HUD_CHANGE_DELAY_STEP_MS/1000,format='%0.2f',textvariable=hud_delay,
                            width=5,font=self.font()).pack(side='left',padx=self.px(5))
-                self.label(hud_row,'초',font=('Segoe UI',10)).pack(side='left')
+                self.label(hud_row,'秒',font=('Segoe UI',10)).pack(side='left')
                 hud_feedback=self.label(hud,'',anchor='w',fg=self.c['muted'],font=('Segoe UI',10),
                                         justify='left',wraplength=self.px(238))
                 hud_feedback.pack(side='bottom',fill='x')
@@ -2392,17 +2392,17 @@ class Overlay:
                     try:self.app.save_config()
                     except (OSError,ValueError) as exc:
                         self.app.config['hud_change_delay_ms']=previous
-                        hud_feedback.configure(text=f'HUD 변경 시간 저장 실패 · {exc}')
+                        hud_feedback.configure(text=f'HUD 切换时间保存失败 · {exc}')
                         return
                     hud_delay.set(f'{value/1000:.2f}')
-                    hud_feedback.configure(text='저장됨')
-                self.button(hud_row,'저장',save_hud_delay).pack(side='right')
+                    hud_feedback.configure(text='已保存')
+                self.button(hud_row,'保存',save_hud_delay).pack(side='right')
                 if self.model.debug_skins:
-                    debug=group('디버그')
-                    btn('디버그 모두 종료',lambda:(close(),self.app.overlay_party_action(
+                    debug=group('调试')
+                    btn('全部退出调试',lambda:(close(),self.app.overlay_party_action(
                         list(self.model.debug_skins),'debug_off')),debug)
-            elif section=='RSM 통합 스킨':
-                packages=group('스킨 패키지')
+            elif section=='RSM 集成皮肤':
+                packages=group('皮肤包')
                 package_only=tk.BooleanVar(master=w,value=self.app.config.get('package_only',False))
                 feedback=self.label(packages,'',anchor='w',wraplength=self.px(245),fg=self.c['muted'])
                 def finish_package_only(message):
@@ -2412,22 +2412,22 @@ class Overlay:
                     feedback.configure(text=message)
                 def change_package_only():
                     try:
-                        feedback.configure(text='스킨 패키지 확인 중…')
+                        feedback.configure(text='正在检查皮肤包…')
                         self.app.set_package_only(package_only.get(),done=finish_package_only)
                         if self.app.busy:package_only_button.configure(state='disabled')
                     except (OSError,ValueError) as exc:
                         finish_package_only(str(exc))
-                package_only_button=tk.Checkbutton(packages,text='스킨 패키지 한정 변경',variable=package_only,command=change_package_only,
+                package_only_button=tk.Checkbutton(packages,text='仅限皮肤包',variable=package_only,command=change_package_only,
                                bg=self.c['panel'],fg=self.c['text'],selectcolor=self.c['tile'],
                                activebackground=self.c['panel'],activeforeground=self.c['text'],
                                font=self.font(),anchor='w')
                 package_only_button.pack(fill='x')
-                text('켜면 설치된 패키지를 적용합니다. 일반 스킨도 준비할 수 있으며 직접 리로드할 때 반영됩니다.',packages)
+                text('开启后应用已安装的皮肤包；普通皮肤也可准备，在手动重载时生效。',packages)
                 feedback.pack(fill='x')
-                btn('모든 캐릭터 스킨 패키지 제작',lambda:self.package_job_dialog('build'),packages)
-                btn('모든 캐릭터 스킨 패키지 삭제',self.confirm_delete_packages,packages,fg=self.c['ban'])
-            elif section=='프로그램 종료':
-                text('프로그램과 등록된 단축키를 종료합니다.');btn('종료',self.app.close,fg=self.c['ban'])
+                btn('为所有角色制作皮肤包',lambda:self.package_job_dialog('build'),packages)
+                btn('删除所有角色皮肤包',self.confirm_delete_packages,packages,fg=self.c['ban'])
+            elif section=='退出程序':
+                text('退出程序并注销热键。');btn('退出',self.app.close,fg=self.c['ban'])
             def bind_settings_scroll(widget):
                 if not isinstance(widget,(tk.Spinbox,tk.Scale)):
                     self.bind_wheel(widget,lambda steps:wheel_view(scroll,-120*steps))
@@ -2439,7 +2439,7 @@ class Overlay:
             old,active_scene=active_scene,scene
             w.configure(bg=self.c['panel'])
             header.configure(bg=self.c['bg'])
-            title.configure(text=section or '설정',bg=self.c['bg'],fg=self.c['text'])
+            title.configure(text=section or '设置',bg=self.c['bg'],fg=self.c['text'])
             for button in (back,close_button):
                 header_button_enabled=button is close_button or section is not None
                 button.configure(bg=self.c['tile'] if header_button_enabled else self.c['bg'],fg=self.c['text'],
@@ -2774,7 +2774,7 @@ class Overlay:
         self.win.focus_force()
         self.dismiss_toast()
         if self.enter_party_view():self.party_collection_enabled=True
-        else:self.status('표시할 파티 캐릭터가 없습니다.');return
+        else:self.status('没有可显示的队伍角色。');return
         self.render()
         self.activity()
 
@@ -2804,11 +2804,11 @@ class Overlay:
         return 'break'
     def party_menu(self,e,cid):
         if not self.known(cid) or not self.app.overlay_allowed():return 'break'
-        m=tk.Menu(self.win,tearoff=False);m.add_command(label='캐릭터 지정',command=lambda:self.app.manual_assign(cid,None))
-        for i in range(4):m.add_command(label=f'파티{i+1} 지정',command=lambda j=i:self.app.manual_assign(cid,j),state='normal' if i<=len(self.model.party) else 'disabled')
+        m=tk.Menu(self.win,tearoff=False);m.add_command(label='指定角色',command=lambda:self.app.manual_assign(cid,None))
+        for i in range(4):m.add_command(label=f'队伍{i+1} 指定',command=lambda j=i:self.app.manual_assign(cid,j),state='normal' if i<=len(self.model.party) else 'disabled')
         if self.stage==2 and cid in self.app.manager.db.data['characters']:
             m.add_separator()
-            m.add_command(label='RSM 스킨 패키지 만들기',command=lambda:self.app.create_fast_switch_pack(cid))
+            m.add_command(label='创建 RSM 皮肤包',command=lambda:self.app.create_fast_switch_pack(cid))
         self.activity()
         try:m.tk_popup(e.x_root,e.y_root)
         finally:m.grab_release()
@@ -2841,12 +2841,12 @@ class Overlay:
         try:
             if len(names)>1:
                 options='\n'.join(f'{index}. {name}' for index,name in enumerate(names,1))
-                choice=simpledialog.askinteger('덮어쓸 패키지 선택',options,initialvalue=1,
+                choice=simpledialog.askinteger('选择要覆盖的皮肤包',options,initialvalue=1,
                                                minvalue=1,maxvalue=len(names),parent=parent)
                 if choice is None:return
                 name=names[choice-1]
             else:name=names[0]
-            confirmed=messagebox.askyesno('스킨 패키지 덮어쓰기',f'「{name}」을 새 패키지로 덮어쓸까요?',parent=parent)
+            confirmed=messagebox.askyesno('覆盖皮肤包',f'「{name}」覆盖为新皮肤包吗？',parent=parent)
         finally:self.modal=False;self.activity()
         if confirmed:self.package_job_dialog('build',cid=cid,overwrite=name)
 
@@ -2854,7 +2854,7 @@ class Overlay:
         self.modal=True
         self.cancel_fade()
         try:
-            confirmed=messagebox.askyesno('스킨 패키지 전체 삭제','모든 캐릭터의 스킨 패키지를 삭제할까요?',
+            confirmed=messagebox.askyesno('删除全部皮肤包','要删除所有角色的皮肤包吗？',
                                            parent=self.popup or self.win)
         finally:self.modal=False;self.activity()
         if confirmed:self.package_job_dialog('delete')
@@ -2862,7 +2862,7 @@ class Overlay:
     def package_job_dialog(self,action,*,cid=None,overwrite=None):
         if self.app.busy:return
         parent=self.popup or self.win
-        title='스킨 패키지 삭제' if action=='delete' else '스킨 패키지 제작'
+        title='删除皮肤包' if action=='delete' else '制作皮肤包'
         window=tk.Toplevel(parent)
         window.title(title)
         window.transient(parent)
@@ -2873,7 +2873,7 @@ class Overlay:
         self.modal=True
         job=None
         finished=False
-        message=self.label(window,'작업 준비 중…',bg=self.c['panel'],anchor='w',justify='left',wraplength=self.px(295),
+        message=self.label(window,'正在准备操作…',bg=self.c['panel'],anchor='w',justify='left',wraplength=self.px(295),
                            width=38,font=self.font(11))
         message.pack(fill='x',padx=self.px(12),pady=(self.px(12),self.px(5)))
         meter=ttk.Progressbar(window,length=self.px(286),mode='determinate')
@@ -2889,8 +2889,8 @@ class Overlay:
             elif job is not None:
                 accepted=job()
                 cancel_button.configure(state='disabled')
-                message.configure(text='취소 요청됨 · 이전 상태로 복구 중…' if accepted else '변경 확정 · 정리 중…')
-        cancel_button=self.button(actions,'취소',cancel)
+                message.configure(text='已请求取消 · 正在恢复到之前状态…' if accepted else '更改已确认 · 清理中…')
+        cancel_button=self.button(actions,'取消',cancel)
         cancel_button.pack(side='right')
         window.protocol('WM_DELETE_WINDOW',cancel)
         window.bind('<Escape>',lambda _:cancel())
@@ -2899,7 +2899,7 @@ class Overlay:
             meter.configure(maximum=max(1,total),value=done)
             if cancel_button.cget('state')=='normal':
                 message.configure(text=f'{done} / {total}\n{phase}')
-            if phase=='변경 확정 · 정리 중':cancel_button.configure(state='disabled')
+            if phase=='更改已确认 · 清理中':cancel_button.configure(state='disabled')
         def done(result,detail):
             nonlocal finished
             finished=True
@@ -2907,9 +2907,9 @@ class Overlay:
                 self.modal=False
                 return
             message.configure(text=result)
-            cancel_button.configure(text='닫기',state='normal')
+            cancel_button.configure(text='关闭',state='normal')
             if detail:
-                self.button(actions,'호환성 상세',lambda:messagebox.showinfo(title,detail,parent=window)).pack(side='left')
+                self.button(actions,'兼容性详情',lambda:messagebox.showinfo(title,detail,parent=window)).pack(side='left')
         try:
             job=self.app.start_pack_job(action,cid=cid,overwrite=overwrite,progress=progress,done=done)
         except (OSError,ValueError,RuntimeError) as exc:done(str(exc),'')
@@ -2922,22 +2922,22 @@ class Overlay:
         if skin is None:return self.show_applied_preview(cid)
         menu=tk.Menu(self.win,tearoff=False)
         if not is_pack_name(skin):
-            menu.add_command(label='이름변경',command=lambda:self.edit_skin_labels(cid,skin,'name'))
-        menu.add_command(label='별칭변경',command=lambda:self.edit_skin_labels(cid,skin,'alias'))
+            menu.add_command(label='重命名',command=lambda:self.edit_skin_labels(cid,skin,'name'))
+        menu.add_command(label='修改别名',command=lambda:self.edit_skin_labels(cid,skin,'alias'))
         def explore():
             try:
                 path=self.app.manager.preview_folder(cid,skin)
-                if path is None:raise FileNotFoundError('스킨 폴더를 찾을 수 없습니다.')
+                if path is None:raise FileNotFoundError('找不到皮肤文件夹。')
                 os.startfile(str(path))
-            except (AttributeError,OSError,ValueError) as exc:self.app.status.set(f'탐색기 열기 실패 · {exc}')
+            except (AttributeError,OSError,ValueError) as exc:self.app.status.set(f'打开资源管理器失败 · {exc}')
         def delete():
             self.modal=True
             self.cancel_fade()
-            try:confirmed=messagebox.askyesno('스킨 삭제',f'「{skin}」 스킨 폴더를 휴지통으로 보낼까요?',parent=self.win)
+            try:confirmed=messagebox.askyesno('删除皮肤',f'「{skin}」皮肤文件夹放入回收站吗？',parent=self.win)
             finally:self.modal=False;self.activity()
             if confirmed:self.app.change_skin_file(cid,skin,'delete')
-        menu.add_command(label='탐색기 열기',command=explore)
-        menu.add_command(label='삭제',command=delete)
+        menu.add_command(label='打开资源管理器',command=explore)
+        menu.add_command(label='删除',command=delete)
         self.action_clicks.cancel()
         self.activity()
         try:menu.tk_popup(event.x_root,event.y_root)
@@ -2965,7 +2965,7 @@ class Overlay:
         x,y=size[0]/2,y+size[1]/2
         tile=canvas.create_rectangle(x,y,x,y,fill=self.c['tile'],outline='',tags=tag)
         image=canvas.create_image(x,y,tags=tag)
-        label=canvas.create_text(x,y,text='기본',fill=self.c['muted'],tags=tag)
+        label=canvas.create_text(x,y,text='默认',fill=self.c['muted'],tags=tag)
         layer={'tile':tile,'image':image,'label':label,'skin':skin,'size':None,'photo':None}
         canvas.layers[tag]=layer
         self.resize_thumb_layer(canvas,cid,layer)
@@ -3122,7 +3122,7 @@ class Overlay:
         canvas.itemconfigure(item,width=max(1,self.size()[0]-self.px(10)))
         self.bind_wheel(canvas,lambda steps:wheel_view(canvas,-120*steps))
         if not self.model.party:
-            self.label(body,'아직 확인된 파티 없음 · F9 / F11',bg=self.c['panel'],fg=self.c['muted'],pady=10,wraplength=self.size()[0]-20).pack();return
+            self.label(body,'尚未确认队伍 · F9 / F11',bg=self.c['panel'],fg=self.c['muted'],pady=10,wraplength=self.size()[0]-20).pack();return
         def card_layout(event):
             self.draw_party_card_face(event.widget)
             self.schedule_fit()
@@ -3424,12 +3424,12 @@ class Overlay:
     def collection_panel(self,parent):
         body=tk.Frame(parent,bg=self.c['bg']);body.pack(fill='both',expand=True,padx=self.px(6),pady=self.px(4))
         left=tk.Frame(body,bg=self.c['panel'],width=self.px(245));left.pack(side='left',fill='y',padx=(0,self.px(5)));left.pack_propagate(False)
-        self.label(left,'파티 캐릭터' if self.party_view_return is not None else '캐릭터',font=('Segoe UI',12,'bold')).pack(anchor='w',padx=8,pady=(7,2))
+        self.label(left,'队伍角色' if self.party_view_return is not None else '角色',font=('Segoe UI',12,'bold')).pack(anchor='w',padx=8,pady=(7,2))
         row=tk.Frame(left,bg=self.c['panel']);row.pack(fill='x',padx=7,pady=(0,5))
         self.label(row,'⌕',font=('Segoe UI Symbol',15)).pack(side='left',padx=(0,3))
         entry=tk.Entry(row,textvariable=self.search,bg=self.c['tile'],fg=self.c['text'],insertbackground=self.c['text'],relief='flat',font=self.font(11));entry.pack(side='left',fill='x',expand=True)
         self.search_entry=entry
-        modes={'한글 ↑':'ko_asc','한글 ↓':'ko_desc','English ↑':'en_asc','English ↓':'en_desc','최근 편집':'edit_desc','오래된 편집':'edit_asc'}
+        modes={'韩文 ↑':'ko_asc','韩文 ↓':'ko_desc','English ↑':'en_asc','English ↓':'en_desc','最近编辑':'edit_desc','较早编辑':'edit_asc'}
         combo=tk.Menubutton(row,text='⇅',bg=self.c['tile'],fg=self.c['text'],activebackground=self.c['accent'],relief='flat',padx=5,pady=2,font=self.font(14));combo.pack(side='right',padx=(4,0))
         menu=tk.Menu(combo,tearoff=False,bg=self.c['panel'],fg=self.c['text'],activebackground=self.c['accent'],activeforeground=self.c['bg']);combo.configure(menu=menu)
         def change_sort(label):self.sort_mode=modes[label];self.fill_list()
@@ -3595,7 +3595,7 @@ class Overlay:
 
     def list_skin_title(self,cid,info,skin,pack_members):
         title=skin_title(info,skin,alternate=(cid,skin) in self.alias_view)
-        if skin in pack_members and not is_pack_name(skin):return '[RSM 스킨] '+title
+        if skin in pack_members and not is_pack_name(skin):return '[RSM 皮肤] '+title
         return title
 
     def fill_grid(self):
@@ -3611,7 +3611,7 @@ class Overlay:
             pack_members=self.list_pack_members(cid,info)
             skins=collection_skin_order(tuple(info['known_skins']),pack_members)
         key=('icons' if self.icon_mode and info else cid,self.icon_mode,skins)
-        title=ko_name(db,cid)+'  '+cid+('  ●' if cid==self.model.active else '') if info else '스킨 없음'
+        title=ko_name(db,cid)+'  '+cid+('  ●' if cid==self.model.active else '') if info else '无皮肤'
         if key==self.grid_key:
             if title!=self.grid_title.cget('text'):self.grid_title.configure(text=title)
             if self.icon_mode and info:
@@ -3694,7 +3694,7 @@ class Overlay:
         kind='portrait' if skin is None and cid in TRAVELER_NAMES else 'square'
         photo=self.img(cid,skin,kind,(side,side))
         card.preview.image=photo
-        fallback='—' if kind=='portrait' else '기본' if skin is None else ''
+        fallback='—' if kind=='portrait' else '默认' if skin is None else ''
         card.preview.configure(image=photo or '',text='' if photo else fallback)
         card.preview.place_configure(width=side,height=side)
 
@@ -3720,14 +3720,14 @@ class Overlay:
 
     def edit_skin_labels(self,cid,skin,field):
         if self.app.busy or (self.editor and self.editor.winfo_exists()):return
-        w=tk.Toplevel(self.win);self.editor=w;w.title('스킨 이름 편집');w.configure(bg=self.c['bg']);w.attributes('-topmost',True);w.transient(self.win)
+        w=tk.Toplevel(self.win);self.editor=w;w.title('编辑皮肤名称');w.configure(bg=self.c['bg']);w.attributes('-topmost',True);w.transient(self.win)
         name=tk.StringVar(value=skin);alias=tk.StringVar(value=metadata(self.app.manager.db.data['characters'][cid],skin).get('alias',''))
-        for kind,label,var in [('name','실제 폴더 이름',name),('alias','별칭',alias)]:
+        for kind,label,var in [('name','实际文件夹名',name),('alias','别名',alias)]:
             if field not in (kind,'both'):continue
             self.label(w,label,bg=self.c['bg']).pack(anchor='w',padx=12,pady=(10,3))
             entry=tk.Entry(w,textvariable=var,width=42,bg=self.c['tile'],fg=self.c['text'],insertbackground=self.c['text'],relief='flat')
             entry.pack(fill='x',padx=12,pady=3)
-        warning=self.label(w,'' if field=='alias' else '폴더명 변경은 실제 디스크에 반영됩니다.',bg=self.c['bg'],fg=self.c['muted'],wraplength=self.px(300),justify='left');warning.pack(padx=12,pady=5)
+        warning=self.label(w,'' if field=='alias' else '更改文件夹名会实际写入磁盘。',bg=self.c['bg'],fg=self.c['muted'],wraplength=self.px(300),justify='left');warning.pack(padx=12,pady=5)
         def done(error):
             if not w.winfo_exists():return
             if error:warning.configure(text=error,fg=self.c['ban'])
@@ -3737,8 +3737,8 @@ class Overlay:
         def save():
             if self.app.change_skin_file(cid,skin,'alias' if field=='alias' else 'name',
                                          name=name.get(),alias=alias.get(),done=done):
-                warning.configure(text='저장 중…',fg=self.c['muted'])
-        self.button(w,'저장',save).pack(fill='x',padx=12,pady=8);self.button(w,'취소',w.destroy).pack(fill='x',padx=12,pady=(0,8))
+                warning.configure(text='保存中…',fg=self.c['muted'])
+        self.button(w,'保存',save).pack(fill='x',padx=12,pady=8);self.button(w,'取消',w.destroy).pack(fill='x',padx=12,pady=(0,8))
         entry.focus_set()
         w.bind('<Return>',lambda e:save())
 
@@ -3895,7 +3895,7 @@ class Overlay:
                 self.party_source(self.icon_canvas,char,skin)
                 photo=self.party_photo(self.icon_canvas,char,skin,max(1,side-4),detail=True)
             if photo:cv.photos[tag]=photo;cv.create_image(x,y+side/2,image=photo,tags=image_tags)
-            elif skin is None and package is None:cv.create_text(x,y+side/2,text='기본',fill=self.c['muted'],font=self.font(9),width=side-4,tags=image_tags)
+            elif skin is None and package is None:cv.create_text(x,y+side/2,text='默认',fill=self.c['muted'],font=self.font(9),width=side-4,tags=image_tags)
             for control in ('star','ban','edit'):cv.preview_controls.pop(tag+control,None)
             if skin is not None and package is None and not is_pack_name(skin):
                 btn=min(self.px(19),max(10,side//3));half=side/2
@@ -4168,7 +4168,7 @@ class Overlay:
                 tags=(state['tag'],hit,'party_arc_tile')
                 outline=canvas.create_polygon(*points,smooth=True,fill=self.c['tile'],tags=tags)
                 image=canvas.create_image(x,y,tags=tags)
-                label=canvas.create_text(x,y,text='기본' if skins[index] is None else str(index),
+                label=canvas.create_text(x,y,text='默认' if skins[index] is None else str(index),
                                          fill=self.c['muted'],font=self.font(10),tags=tags)
                 tile=tiles[index]={'tag':hit,'outline':outline,'image':image,'label':label,'variant':None,
                                    'focus':None}
@@ -4384,7 +4384,7 @@ class Overlay:
                 skin=skins[j];x=center+(j-pos)*rpitch;side=big if j==pos else base
                 half=side/2;x0,y0,x1,y1=x-half,cy-half,x+half,cy+half;r=max(2,side//7)
                 points=(x0+r,y0,x0+r,y0,x1-r,y0,x1-r,y0,x1,y0,x1,y0+r,x1,y0+r,x1,y1-r,x1,y1-r,x1,y1,x1-r,y1,x1-r,y1,x0+r,y1,x0+r,y1,x0,y1,x0,y1-r,x0,y1-r,x0,y0+r,x0,y0+r,x0,y0)
-                caption='기본' if skin is None else str(j)
+                caption='默认' if skin is None else str(j)
                 border=self.c['accent'] if j==pos else self.c['panel']
                 line_width=2 if j==pos else 1
                 bound=(pos,rpitch,j,order)
@@ -4714,14 +4714,14 @@ class Overlay:
         self.clicks.cancel()
         try:path=self.cached_preview(cid,skin)
         except Exception as exc:self.status(str(exc));return
-        if not path:self.status('Preview 이미지 없음');return
+        if not path:self.status('无预览图');return
         if self.editor and self.editor.winfo_exists():self.editor.lift();return
         try:
             with Image.open(path) as im:
-                if im.width*im.height>ICON_DECODE_LIMIT:raise ValueError('편집 이미지가 2,400만 픽셀을 초과합니다.')
+                if im.width*im.height>ICON_DECODE_LIMIT:raise ValueError('编辑图片超过 2400 万像素。')
                 source=ImageOps.exif_transpose(im).convert('RGB')
         except Exception as exc:self.status(str(exc));return
-        w=tk.Toplevel(self.win);self.editor=w;w.title('대표 이미지 편집');w.attributes('-topmost',True);w.configure(bg=self.c['bg']);w.transient(self.win)
+        w=tk.Toplevel(self.win);self.editor=w;w.title('编辑代表图');w.attributes('-topmost',True);w.configure(bg=self.c['bg']);w.transient(self.win)
         ratio=105/150 if kind=='tall' else 1.;original=source.size;source.thumbnail((580,460),Image.Resampling.LANCZOS);iw,ih=source.size
         canvas=tk.Canvas(w,width=iw,height=ih,bg=self.c['bg'],highlightthickness=0);canvas.pack(padx=10,pady=10);photo=ImageTk.PhotoImage(source,master=w);canvas.image=photo;canvas.create_image(0,0,image=photo,anchor='nw')
         existing=self.store.get(cid,skin,kind);center=[.5,.5];zoom=tk.DoubleVar(value=1)
@@ -4738,10 +4738,10 @@ class Overlay:
         canvas.bind('<Button-1>',move);canvas.bind('<B1-Motion>',move);redraw()
         self.bind_wheel(w,wheel_zoom)
         ttk.Scale(w,from_=1,to=6,variable=zoom,command=redraw).pack(fill='x',padx=12)
-        self.label(w,'드래그로 위치 · 휠 또는 슬라이더로 크기 조정',bg=self.c['bg']).pack(pady=4)
+        self.label(w,'拖动定位 · 滚轮或滑块缩放',bg=self.c['bg']).pack(pady=4)
         row=tk.Frame(w,bg=self.c['bg']);row.pack(pady=8)
         def save(reset=False):
             if self.app.busy:return
-            try:self.store.set(cid,skin,kind,None if reset else box());touch(self.app.manager.db,cid,skin,edited=time.time_ns());self.cache.clear();self.clear_icon_entry_sources();w.destroy();self.editor=None;self.status('대표 이미지 저장');self.render()
+            try:self.store.set(cid,skin,kind,None if reset else box());touch(self.app.manager.db,cid,skin,edited=time.time_ns());self.cache.clear();self.clear_icon_entry_sources();w.destroy();self.editor=None;self.status('保存代表图');self.render()
             except Exception as exc:self.status(str(exc))
-        self.button(row,'초기화',lambda:save(True)).pack(side='left',padx=4);self.button(row,'저장',save).pack(side='left',padx=4);self.button(row,'취소',w.destroy).pack(side='left',padx=4)
+        self.button(row,'重置',lambda:save(True)).pack(side='left',padx=4);self.button(row,'保存',save).pack(side='left',padx=4);self.button(row,'取消',w.destroy).pack(side='left',padx=4)

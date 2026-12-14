@@ -44,7 +44,7 @@ def model_params(root):
         if is_link(p) or not p.is_file() or p.stat().st_size == 0:
             raise FileNotFoundError(f'Local OCR model missing: {p}')
         if sha256_file(p)!=digest:
-            raise ValueError(f'OCR 모델 파일 검증 실패: {p.name}')
+            raise ValueError(f'OCR 模型文件校验失败：{p.name}')
         params[f'{stage}.model_path'] = str(p)
     return params
 

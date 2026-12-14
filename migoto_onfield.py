@@ -93,14 +93,14 @@ def recent_onfield(profile_file, *, deadline=None):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='3DMigoto 단일 프레임 로그의 공통 VS:IB 쌍을 찾습니다.')
-    parser.add_argument('samples', type=Path, nargs='+', help='같은 온필드를 서로 다른 장면에서 찍은 log.txt')
-    parser.add_argument('--exclude', type=Path, nargs='+', default=[], help='다른 온필드나 메뉴의 log.txt')
+    parser = argparse.ArgumentParser(description='查找 3DMigoto 单帧日志中的公共 VS:IB 对。')
+    parser.add_argument('samples', type=Path, nargs='+', help='同一场上角色在不同场景截取的 log.txt')
+    parser.add_argument('--exclude', type=Path, nargs='+', default=[], help='其他场上角色或菜单的 log.txt')
     args = parser.parse_args()
     if len(args.samples) < 2 or not args.exclude:
-        parser.error('같은 온필드 로그 2개 이상과 다른 장면 로그(--exclude)가 필요합니다.')
+        parser.error('需要同一场上角色的 2 个以上日志，以及其他场景日志（--exclude）。')
     logs = [frame_pairs(bounded_read(path, MAX_LOG_BYTES)) for path in (*args.samples, *args.exclude)]
     if not all(logs):
-        parser.error('읽을 수 있는 단일 프레임 렌더링 로그가 필요합니다.')
+        parser.error('需要可读取的单帧渲染日志。')
     shared = set.intersection(*logs[:len(args.samples)]) - set.union(*logs[len(args.samples):])
     print(json.dumps(sorted(shared), indent=2))

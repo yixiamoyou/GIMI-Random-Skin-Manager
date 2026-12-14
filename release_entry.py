@@ -11,7 +11,7 @@ def instance_lock(root):
     import msvcrt
     root.mkdir(parents=True,exist_ok=True)
     lock=root/'instance.lock'
-    if is_link(lock):raise ValueError('연결된 잠금 파일을 사용할 수 없습니다.')
+    if is_link(lock):raise ValueError('无法使用链接的锁文件。')
     with lock.open('a+b') as file:
         if file.seek(0,2)==0:
             file.write(b'0')
@@ -20,7 +20,7 @@ def instance_lock(root):
         try:
             msvcrt.locking(file.fileno(),msvcrt.LK_NBLCK,1)
         except OSError as exc:
-            raise RuntimeError('RSM이 이미 실행 중입니다. 기존 프로그램을 종료하세요.') from exc
+            raise RuntimeError('RSM 已在运行，请先退出现有程序。') from exc
         yield
 
 

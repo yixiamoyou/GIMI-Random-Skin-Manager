@@ -10,7 +10,7 @@ def height_canvas(image,size):
     """Preserve aspect ratio, align the right edge; never stretch horizontally."""
     bw,bh=map(int,size); h,w=image.shape[:2]
     if min(w,h)<2 or not .42<=w/h<=1.3:
-        raise RuntimeError('지원되지 않는 캡처 화면비')
+        raise RuntimeError('不支持的捕获画面比例')
     nw=round(w*bh/h)
     im=cv2.resize(image,(nw,bh),interpolation=cv2.INTER_AREA if h>=bh else cv2.INTER_CUBIC) if (nw,bh)!=(w,h) else image
     if nw>=bw: return im[:,nw-bw:]
@@ -21,7 +21,7 @@ def width_canvas(image,size):
     """Preserve aspect ratio, anchor right and bottom for width-scaled HUD."""
     bw,bh=map(int,size); h,w=image.shape[:2]
     if min(w,h)<2 or not .42<=w/h<=1.3:
-        raise RuntimeError('지원되지 않는 캡처 화면비')
+        raise RuntimeError('不支持的捕获画面比例')
     nh=round(h*bw/w)
     im=cv2.resize(image,(bw,nh),interpolation=cv2.INTER_AREA if w>=bw else cv2.INTER_CUBIC) if (bw,nh)!=(w,h) else image
     if nh>=bh: return im[nh-bh:,:]
@@ -171,7 +171,7 @@ def expand_capture(image,meta,broad):
     x,y=round(w*l),round(h*t); W,H=round(w*r)-x,round(h*b)-y
     a,d=meta['roi_origin_client']; a-=x;d-=y
     ih,iw=image.shape[:2]
-    if a<0 or d<0 or a+iw>W or d+ih>H: raise RuntimeError('축소 캡처 좌표 불일치')
+    if a<0 or d<0 or a+iw>W or d+ih>H: raise RuntimeError('缩小捕获坐标不一致')
     out=np.zeros((H,W,3),np.uint8);out[d:d+ih,a:a+iw]=image
     normalized={**meta,'roi':list(broad),'roi_origin_client':[x,y],'roi_size':[W,H]}
     return out,normalized

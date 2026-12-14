@@ -47,7 +47,7 @@ def buffer_capacity(variants):
             width=stride*int(props['override_vertex_count'])
             old=modern.get(hash_value)
             if old is not None and old[0]!=effective:
-                raise UnsupportedSkin(f'TextureOverride 해시 {hash_value}의 UAV 요소 간격이 다릅니다 · {old[0]} / {effective}바이트')
+                raise UnsupportedSkin(f'TextureOverride 哈希 {hash_value} 的 UAV 元素间距不同 · {old[0]} / {effective}字节')
             if old is None or width>old[1]:
                 modern[hash_value]=effective,width,{key:value for key,value in props.items() if key in RESIZE_KEYS}
     return {
@@ -74,7 +74,7 @@ def order_domain(variants,domain):
             for selector,rule in rules:
                 priority=int(rule.properties.get('match_priority',0))
                 if priorities.setdefault(selector,priority)!=priority:
-                    raise UnsupportedSkin(f'{domain[0]} 해시 {domain[1]}의 match_priority 값이 다릅니다.')
+                    raise UnsupportedSkin(f'{domain[0]} 哈希 {domain[1]} 的 match_priority 值不同。')
                 previous=earlier.setdefault(priority,[])
                 order.add(selector,*(other for other in previous if rules_overlap(other,selector)))
                 previous.append(selector)
@@ -84,7 +84,7 @@ def order_domain(variants,domain):
             # Competing orders can coexist because only the selected slot runs commands.
             return tuple((selector,slot) for slot,rules in variants.items() for selector,_ in rules)
         if isinstance(exc,UnsupportedSkin):raise
-        raise UnsupportedSkin(f'{domain[0]} 해시 {domain[1]}의 공용 설정과 오버라이드 순서를 동시에 유지할 수 없습니다.') from None
+        raise UnsupportedSkin(f'{domain[0]} 哈希 {domain[1]} 的公共设置与覆盖顺序无法同时保持。') from None
 
 
 def merged_order(variants):
@@ -104,7 +104,7 @@ def merged_order(variants):
                     differences=[key for key in sorted(first_props.keys() | other_props.keys())
                                  if first_props.get(key)!=other_props.get(key)]
                     if before[0]!=after[0]:differences.append('VertexLimitRaise')
-                    raise UnsupportedSkin(f'{kind} 해시 {value}의 로더 공용 설정이 다릅니다 · '+', '.join(differences))
+                    raise UnsupportedSkin(f'{kind} 哈希 {value} 的加载器公共设置不同 · '+', '.join(differences))
         for selector,rule in variant.overrides.items():
             domains.setdefault(rule_domain(selector),{}).setdefault(slot,[]).append((selector,rule))
     return tuple(item for domain,group in domains.items() for item in order_domain(group,domain))
@@ -138,9 +138,9 @@ def compatibility_details(variants):
     for first in variants:
         other=next((variant for variant in variants if variant is not first),None)
         if other is None:
-            yield first.name,'스킨 자체는 검사에 통과했지만 묶을 두 번째 스킨이 없습니다.'
+            yield first.name,'该皮肤通过了检查，但没有可捆绑的第二个皮肤。'
             continue
         try:
             merged_order([first,other])
         except UnsupportedSkin as exc:
-            yield first.name,f'{other.name} 스킨과 묶을 수 없습니다 · {exc}'
+            yield first.name,f'{other.name} 皮肤无法与其捆绑 · {exc}'

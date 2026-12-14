@@ -37,13 +37,13 @@ def option_key(text):
 
 def option_number(text):
     if not re.fullmatch(NUMBER, text, re.I) or len(text)>48:
-        raise UnsupportedSkin('스킨 옵션에 지원하지 않는 숫자가 있습니다.')
+        raise UnsupportedSkin('皮肤选项中有不支持的数字。')
     try:
         value=struct.unpack('f', struct.pack('f', float(text)))[0]
     except OverflowError as exc:
-        raise UnsupportedSkin('스킨 옵션 숫자가 범위를 벗어났습니다.') from exc
+        raise UnsupportedSkin('皮肤选项数值超出范围。') from exc
     if not math.isfinite(value):
-        raise UnsupportedSkin('스킨 옵션 숫자가 범위를 벗어났습니다.')
+        raise UnsupportedSkin('皮肤选项数值超出范围。')
     return value
 
 
@@ -75,10 +75,10 @@ def read_ini_snapshot(root, path):
         after=path.stat()
         if (before.st_size,before.st_mtime_ns)==(after.st_size,after.st_mtime_ns):
             if len(raw)>MAX_SETTINGS_BYTES:
-                raise ValueError('저장 설정 INI 크기 초과')
+                raise ValueError('保存设置 INI 超出大小')
             encoding='utf-16' if raw.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig'
             return raw.decode(encoding)
-    raise OSError('저장 설정이 읽는 도중 변경되었습니다. 다시 시도하세요.')
+    raise OSError('保存设置在读取过程中发生变化，请重试。')
 
 
 @dataclass
@@ -103,7 +103,7 @@ def load_saved_options(root):
                        if key.casefold()=='user_config'),'d3dx_user.ini')
         relative=PureWindowsPath(filename.strip('"'))
         if relative.drive or relative.root or relative.suffix.casefold()!='.ini':
-            raise ValueError('GIMI 폴더 안의 user_config INI 경로를 사용해야 합니다.')
+            raise ValueError('必须使用 GIMI 文件夹内的 user_config INI 路径。')
         text=read_ini_snapshot(root,root.joinpath(*relative.parts))
         values={option_key(key):value for key,value in ini_entries(text or '','constants')
                 if re.fullmatch(VARIABLE,key,re.I)}
@@ -126,28 +126,28 @@ class FrozenOptions:
         for line in lines:
             declaration=DECLARATION.fullmatch(line)
             if declaration is None:
-                raise UnsupportedSkin('[Constants]에서 자동 고정할 수 없는 설정이 있습니다.')
+                raise UnsupportedSkin('[Constants] 中有无法自动固定的设置。')
             persist,name,initial=declaration.groups()
             name=name.casefold()
             initial_value=option_number(initial or '0')
             signature=(bool(persist),initial_value)
             if name in declarations:
                 if declarations[name]!=signature:
-                    raise UnsupportedSkin(f'[Constants]에 중복 옵션이 있습니다 · {name}')
+                    raise UnsupportedSkin(f'[Constants] 中有重复选项 · {name}')
                 continue
             declarations[name]=signature
             if not persist:
                 self.volatile[name]=format(initial_value,'.9g')
                 continue
             if saved.issue is not None:
-                raise UnsupportedSkin(f'GIMI 저장 조합 읽기 실패 · {saved.issue}')
+                raise UnsupportedSkin(f'读取 GIMI 保存组合失败 · {saved.issue}')
             key=f'{self.namespace}\\{name}' if self.namespace else name
             recorded=saved.values.get(key)
             if recorded is not None:
                 self.saved.add(name)
             self.values[name]=option_number(recorded) if recorded is not None else initial_value
         if require_values and not self.values:
-            raise UnsupportedSkin('고정할 수 있는 global persist 옵션이 없습니다.')
+            raise UnsupportedSkin('没有可固定的 global persist 选项。')
 
     def option_scope(self, reference):
         name=option_key(reference)
@@ -178,7 +178,7 @@ class FrozenOptions:
         position=0
         for match in TOKEN.finditer(expression):
             if expression[position:match.start()].strip() or len(parts)>=256:
-                raise UnsupportedSkin(f'지원하지 않는 그리기 조건 · {expression[:120]}')
+                raise UnsupportedSkin(f'不支持的绘制条件 · {expression[:120]}')
             token=match[0].lower()
             position=match.end()
             if token.startswith('$'):
@@ -189,7 +189,7 @@ class FrozenOptions:
                 else:token=resolved
             parts.append(token)
         if expression[position:].strip() or not parts:
-            raise UnsupportedSkin(f'지원하지 않는 그리기 조건 · {expression[:120]}')
+            raise UnsupportedSkin(f'不支持的绘制条件 · {expression[:120]}')
         return parts,unknown
 
     def freeze_condition(self, expression):
@@ -199,15 +199,15 @@ class FrozenOptions:
         try:
             resolved=truth(ast.parse(python,mode='eval').body)
         except (SyntaxError, RecursionError, ValueError, ArithmeticError) as exc:
-            raise UnsupportedSkin(f'지원하지 않는 그리기 조건 · {expression[:120]}') from exc
+            raise UnsupportedSkin(f'不支持的绘制条件 · {expression[:120]}') from exc
         if resolved is None and unknown:
-            raise UnsupportedSkin(f'선언되지 않았거나 스킨 밖에 있는 그리기 변수 · {unknown[0][:120]}')
+            raise UnsupportedSkin(f'未声明或位于皮肤之外的绘制变量 · {unknown[0][:120]}')
         return (bool(resolved) if resolved is not None else None),condition
 
     def render_value(self, expression):
         parts,unknown=self.resolve_tokens(expression)
         if unknown:
-            raise UnsupportedSkin(f'외부 또는 선언되지 않은 변수 참조 · {unknown[0][:120]}')
+            raise UnsupportedSkin(f'引用外部或未声明的变量 · {unknown[0][:120]}')
         value=' '.join(parts)
         python=' '.join(token.lstrip('$') for token in parts)
         try:
@@ -220,7 +220,7 @@ class FrozenOptions:
                     raise ValueError('unsupported numeric expression')
             truth(tree)
         except (SyntaxError,RecursionError,ValueError,ArithmeticError) as exc:
-            raise UnsupportedSkin(f'지원하지 않는 변수 계산 · {expression[:120]}') from exc
+            raise UnsupportedSkin(f'不支持的变量计算 · {expression[:120]}') from exc
         return value
 
 
@@ -276,7 +276,7 @@ def freeze_lines(lines, profile):
                 index+=1
                 continue
             if depth>=32:
-                raise UnsupportedSkin('그리기 조건이 너무 깊습니다.')
+                raise UnsupportedSkin('绘制条件嵌套过深。')
             branches=[]
             reachable=active
             while kind in ('if','else if'):
@@ -290,7 +290,7 @@ def freeze_lines(lines, profile):
                 branches.append((reachable,'',block(depth+1,reachable)))
                 kind,_=flow()
             if kind!='endif':
-                raise UnsupportedSkin('그리기 조건의 endif가 없습니다.')
+                raise UnsupportedSkin('绘制条件缺少 endif。')
             index+=1
             kept=[]
             runtime_branch=False
@@ -312,5 +312,5 @@ def freeze_lines(lines, profile):
 
     flattened=block(0)
     if index!=len(lines):
-        raise UnsupportedSkin('그리기 조건의 시작과 끝이 맞지 않습니다.')
+        raise UnsupportedSkin('绘制条件的开始与结束不匹配。')
     return flattened

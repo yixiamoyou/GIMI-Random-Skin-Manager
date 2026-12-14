@@ -108,21 +108,21 @@ def choose_skin(manager,model,cid,action,skin=None):
     names=[n for n in info['known_skins'] if n not in info['excluded_skins']]
     if action=='random':
         pool=[n for n in names if n!=before and not is_pack_name(n)]
-        if not pool: raise ValueError('랜덤 후보 없음')
+        if not pool: raise ValueError('没有随机候选')
         skin=random.choice(pool)
     elif action=='preferred':
         skin=info.get('preferred_skin')
-        if skin is None: raise ValueError('선호 스킨 미설정')
+        if skin is None: raise ValueError('未设置首选皮肤')
     elif action=='default': skin=None
     elif action=='previous':
-        if cid not in model.previous: raise ValueError('이전 스킨 기록 없음')
+        if cid not in model.previous: raise ValueError('没有之前的皮肤记录')
         skin=model.previous[cid]
     elif action in ('next','back'):
-        if not names: raise ValueError('선택 가능한 스킨 없음')
+        if not names: raise ValueError('没有可选的皮肤')
         if before not in names: skin=names[0 if action=='next' else -1]
         else: skin=names[(names.index(before)+(1 if action=='next' else -1))%len(names)]
-    elif action!='select': raise ValueError('알 수 없는 작업')
-    if skin is not None and skin not in names: raise ValueError('제외 또는 삭제된 스킨')
+    elif action!='select': raise ValueError('未知操作')
+    if skin is not None and skin not in names: raise ValueError('已排除或已删除的皮肤')
     package=is_pack_name(skin)
     if package:known_pack(manager,cid,skin,strict=True)
     if restricted:
@@ -148,7 +148,7 @@ def choose_skin(manager,model,cid,action,skin=None):
 
 def toggle_flag(db,cid,skin,flag):
     info=db.data['characters'][cid]
-    if skin not in info['known_skins']: raise ValueError('삭제된 스킨')
+    if skin not in info['known_skins']: raise ValueError('已删除的皮肤')
     old=copy.deepcopy(info)
     try:
         if flag=='star':

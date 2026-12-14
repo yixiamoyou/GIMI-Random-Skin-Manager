@@ -130,7 +130,7 @@ def view(image, box, origin):
     x,y,w,h=box
     x-=origin[0]; y-=origin[1]
     if x<0 or y<0 or x+w>image.shape[1] or y+h>image.shape[0]:
-        raise ValueError('HUD 번호판이 캡처 범위를 벗어났습니다.')
+        raise ValueError('HUD 号码牌超出捕获范围。')
     return image[y:y+h,x:x+w]
 
 
@@ -176,9 +176,9 @@ def calibrate_field(image,meta,hud,detector):
     from ocr_geometry import canvas_mapping
 
     canonical,rows,_,_,_,_,active,diagnostics=hud
-    if not rows or active not in range(1,len(rows)+1):return None,'온필드 표시 미확인'
+    if not rows or active not in range(1,len(rows)+1):return None,'未确认场上标记'
     if not {'client_size','roi_origin_client','client_rect_screen'} <= meta.keys():
-        return None,'캡처 좌표 없음'
+        return None,'无捕获坐标'
     size=tuple(meta['client_size'])
     ox,oy=meta['roi_origin_client']
     geometry=diagnostics.get('geometry',{})
@@ -194,7 +194,7 @@ def calibrate_field(image,meta,hud,detector):
     gray=cv2.cvtColor(canonical,cv2.COLOR_BGR2GRAY)
     matches=[plate_match(gray,row['number'],digit) for row,digit in zip(rows,detector.number_templates)]
     inactive=[i for i in range(len(rows)) if i!=active-1]
-    if any(matches[i][0]<.70 for i in inactive):return None,'비온필드 번호판 위치 미확인'
+    if any(matches[i][0]<.70 for i in inactive):return None,'未确认非场上号码牌位置'
     offsets=[(matches[i][1]-rows[i]['number'][0],matches[i][2]-rows[i]['number'][1]) for i in inactive]
     shift=tuple(round(median(axis)) for axis in zip(*offsets)) if offsets else (0,0)
     plates=[]
@@ -226,14 +226,14 @@ def calibrate_field(image,meta,hud,detector):
                              max(2,arrow.shape[1]//2),max(2,arrow.shape[0]//5))
                      for row,plate in zip(rows,plates))
     except ValueError:
-        return None,'번호판이 캡처 영역 밖에 있음'
+        return None,'号码牌在捕获区域之外'
     current=tones[active-1]
     if inactive and all(bright_to_dark(tones[i],current) for i in inactive):
         color_mode='exact' if all(tones[i].exact for i in inactive) else 'near'
         reason=''
     else:
         color_mode=None
-        reason='번호판 밝기 차이 미확인' if inactive else '비교할 비온필드 번호판 없음'
+        reason='未确认号码牌亮度差' if inactive else '没有可比较的非场上号码牌'
     reference=FieldReference(window_stamp(meta),size,tuple(plates),arrows,arrow,arrow_detail(arrow,arrow.shape[1]),
                              detector.layout['arrow_threshold'],detector.layout['arrow_margin'],color_mode)
     # The full HUD/identity check already verified the arrow when it agrees
@@ -285,11 +285,11 @@ def inspect_field(reference,image,origin):
         if all(digit_matches(image,plate,origin) for i,plate in enumerate(plates) if i!=arrow):
             target=plates[arrow]
             if digit_matches(image,target,origin):
-                return arrow+1,'화살표' if source is None else source+'·화살표'
+                return arrow+1,'箭头' if source is None else source+'·箭头'
             if digit_contrast(image,target,origin,minimum=12) is not None:
-                return arrow+1,'화살표·숫자 대비'
+                return arrow+1,'箭头·数字对比'
         return None
-    if number is not None and (source=='숫자 대비' or all(digit_matches(image,plate,origin) for plate in plates)):
+    if number is not None and (source=='数字对比度' or all(digit_matches(image,plate,origin) for plate in plates)):
         return number+1,source
     return None
 
@@ -300,10 +300,10 @@ def number_slot(image,plates,tones,origin):
         candidate=dark[0]
         others=[tone for i,tone in enumerate(tones) if i!=candidate]
         if all(bright_to_dark(tone,tones[candidate]) for tone in others):
-            return candidate,'번호판 정확 흰색' if all(tone.exact for tone in others) else '번호판 근접 흰색'
+            return candidate,'号码牌精确白色' if all(tone.exact for tone in others) else '号码牌近似白色'
     if len(plates)>1 and all(tone and tone.light>=BRIGHT_PLATE_MIN for tone in tones):
         candidate=contrast_slot(image,plates,tones,origin)
-        if candidate is not None:return candidate,'숫자 대비'
+        if candidate is not None:return candidate,'数字对比度'
     return None,None
 
 
@@ -352,17 +352,17 @@ def inspect_number_switch(reference,image,origin,previous,requested,baseline=Non
         if old_ink is not None and new_ink is not None:
             candidate=None
             if faded_number(old,new,old_ink,new_ink):
-                candidate=requested,'번호판 명암 전환'
+                candidate=requested,'号码牌明暗切换'
             elif (baseline and old_ink-baseline[0]>=MIN_FADE_START_CONTRAST_CHANGE
                   and baseline[1]-new_ink>=MIN_FADE_START_CONTRAST_CHANGE):
-                candidate=requested,'번호판 전환 시작 확인'
+                candidate=requested,'号码牌切换开始确认'
             elif faded_number(new,old,new_ink,old_ink):
-                candidate=previous,'번호판 명암'
+                candidate=previous,'号码牌明暗'
             if candidate and all(tone and tone.near_white and (digit_contrast(image,plate,origin) or 0.)>=.60
                                  for i,(plate,tone) in enumerate(zip(plates,tones)) if i not in (former,target)):
                 return candidate
     slot,source=number_slot(image,plates,tones,origin)
-    if slot is not None and (source=='숫자 대비' or all(digit_matches(image,plate,origin) for plate in plates)):
+    if slot is not None and (source=='数字对比度' or all(digit_matches(image,plate,origin) for plate in plates)):
         return slot+1,source
     return None
 
@@ -401,7 +401,7 @@ def read_number_switch(reference,executables,previous,request,stale,*,
     def checked_capture(grab,region):
         image,meta=grab(region,executables)
         if window_stamp(meta)!=reference.window or tuple(meta['client_size'])!=reference.size:
-            raise ValueError('게임 캡처 위치가 바뀌었습니다.')
+            raise ValueError('游戏捕获位置已改变。')
         return image,meta
 
     try:

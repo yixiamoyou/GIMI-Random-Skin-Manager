@@ -21,7 +21,7 @@ from fast_switch_profile import FLOW_NAMES, RUNTIME_VAR, load_saved_options
 from traveler_identity import GENERIC_TRAVELER, TRAVELER_ASSET_IDS, TRAVELER_NAMES, folder_traveler_variants, traveler_key
 
 
-PACK_NAME = PACK_LABEL = 'RSM 스킨 패키지'
+PACK_NAME = PACK_LABEL = 'RSM 皮肤包'
 LEGACY_PACK_NAME = 'RSM 빠른 전환'
 PACK_INI = 'rsm_fast_switch.ini'
 MANIFEST = '.rsm-fast-switch.json'
@@ -58,13 +58,13 @@ class PackStateError(ValueError):
 
 class PackCompatibilityError(UnsupportedSkin):
     def __init__(self, failures):
-        super().__init__('호환 스킨이 2개 미만입니다.')
+        super().__init__('兼容皮肤少于 2 个。')
         groups = {}
         for name, reason in failures[:12]:
             groups.setdefault(reason, []).append(name)
         self.details = '\n\n'.join(f'{", ".join(names)} · {reason}' for reason, names in groups.items())
         if len(failures)>12:
-            self.details += f'\n외 {len(failures)-12}개'
+            self.details += f'\n另有 {len(failures)-12}个'
 
 
 def switch_chord(address, slot):
@@ -232,7 +232,7 @@ def write_pack(destination, variants, *, address, namespace, check=None):
                           f'hash = {hash_value}','match_priority = -2147483648',''))
     raw = ('\n'.join(lines) + '\n').encode('utf-8')
     if len(raw)>MAX_INI_BYTES:
-        raise UnsupportedSkin('생성할 패키지 INI 크기가 제한을 초과합니다.')
+        raise UnsupportedSkin('生成的皮肤包 INI 超出大小限制。')
     (destination / PACK_INI).write_bytes(raw)
     return sha256(raw).hexdigest()
 
@@ -270,7 +270,7 @@ def package_parent(manager,cid):
             parent.parent.parent==manager.mods_path and traveler_key(parent.parent.name) in GENERIC_TRAVELER
             and TRAVELER_ASSET_IDS.get(traveler_key(original_name(parent)))==cid)
     if not dedicated or parents-{info['folder_name']}:
-        raise UnsupportedSkin('한 캐릭터 폴더에 등록된 스킨만 묶을 수 있습니다.')
+        raise UnsupportedSkin('只能捆绑同一角色文件夹下注册的皮肤。')
     return parent
 
 
@@ -282,7 +282,7 @@ def package_candidates(manager,cid,folders,saved,check):
         name=original_name(folder)
         if is_pack_name(name):continue
         if name in info['excluded_skins']:
-            failures.append((name,'RSM에서 제외한 스킨입니다.'))
+            failures.append((name,'这是 RSM 中已排除的皮肤。'))
             continue
         try:candidates.append(parse_variant(folder,saved))
         except (OSError,ValueError) as exc:failures.append((name,str(exc)))
@@ -346,7 +346,7 @@ def build_packages(manager,ids,*,overwrite=None,bulk=False,control=None,progress
         with transaction_lock(root):
             TransactionManager.recover_locked(root)
             occupied=set()
-            if progress:progress(0,total,'기존 전환 주소 확인')
+            if progress:progress(0,total,'检查现有切换地址')
             for cid,info in entries.items():
                 control.check()
                 occupied.update(reserved_blocks(info))
@@ -357,34 +357,34 @@ def build_packages(manager,ids,*,overwrite=None,bulk=False,control=None,progress
             saved=load_saved_options(root.parent)
             for index,cid in enumerate(ids):
                 control.check()
-                if progress:progress(index,total,f'{cid} · 호환성 검사')
+                if progress:progress(index,total,f'{cid} · 兼容性检查')
                 names=pack_names(entries[cid])
                 selected=overwrite.get(cid)
                 if names and selected is None:
-                    if not bulk:raise FileExistsError('이미 스킨 패키지가 있습니다.')
-                    skipped[cid]='기존 스킨 패키지 유지'
+                    if not bulk:raise FileExistsError('已存在皮肤包。')
+                    skipped[cid]='保留现有皮肤包'
                     continue
                 try:
                     parent=package_parent(manager,cid)
                     folders=manager.get_folders(cid)
                     origin=next((p for p in folders if original_name(p)==selected),None) if selected else None
                     if selected and (selected not in names or origin is None):
-                        raise ValueError('덮어쓸 스킨 패키지를 찾을 수 없습니다.')
+                        raise ValueError('找不到要覆盖的皮肤包。')
                     target=origin if origin is not None else parent/(DISABLED+PACK_NAME)
                     if origin is None and any(path.exists() or is_link(path) for path in
                             (target,parent/PACK_NAME,parent/LEGACY_PACK_NAME,parent/(DISABLED+LEGACY_PACK_NAME))):
-                        raise FileExistsError('패키지 폴더가 이미 있습니다. Mods를 새로고침해 주세요.')
+                        raise FileExistsError('皮肤包文件夹已存在，请刷新 Mods。')
                     variants,excluded=package_candidates(manager,cid,folders,saved,control.check)
                     address=next((n for n in range(1,MAX_PACK_ADDRESSES+1)
                                   if (blocks:=address_blocks(n,variants))[-1]<=MAX_PACK_ADDRESSES
                                   and occupied.isdisjoint(blocks)),None)
-                    if address is None:raise UnsupportedSkin('사용 가능한 패키지 전환 주소가 없습니다.')
+                    if address is None:raise UnsupportedSkin('没有可用的皮肤包切换地址。')
                 except UnsupportedSkin as exc:
                     if not bulk:raise
                     skipped[cid]=str(exc)
                     continue
                 occupied.update(address_blocks(address,variants))
-                if progress:progress(index,total,f'{cid} · 리소스 복사')
+                if progress:progress(index,total,f'{cid} · 复制资源')
                 stage=parent/(STAGE_PREFIX+'new-'+uuid4().hex)
                 stage.mkdir()
                 staged.append(stage)
@@ -395,14 +395,14 @@ def build_packages(manager,ids,*,overwrite=None,bulk=False,control=None,progress
                     ops.append((origin,backup.name))
                 ops.append((stage,target.name))
                 built[cid]=(len(variants),excluded)
-            if progress:progress(total,total,'Mods에 반영 중')
+            if progress:progress(total,total,'正在写入 Mods')
             control.check()
             if ops:
                 TransactionManager.execute(ops,root=root,locked=True,cancel=control.check,before_commit=control.commit)
             else:control.commit()
             pending=reserve_retired(manager,retired)
             manager.fast_switch_packs.clear()
-        if progress:progress(total,total,'변경 확정 · 정리 중')
+        if progress:progress(total,total,'更改已确认 · 清理中')
         return built,skipped,pending,recycle_retired(manager,retired)
     finally:
         if not (root/JOURNAL).exists():
@@ -418,7 +418,7 @@ def delete_packages(manager,*,control=None,progress=None):
     retired=[]
     with transaction_lock(root):
         TransactionManager.recover_locked(root)
-        if progress:progress(0,total,'삭제 대상 확인')
+        if progress:progress(0,total,'确认删除对象')
         for cid,names in targets.items():
             control.check()
             for folder in manager.get_folders(cid):
@@ -429,10 +429,10 @@ def delete_packages(manager,*,control=None,progress=None):
                 backup=folder.with_name(STAGE_PREFIX+'removed-'+uuid4().hex)
                 retired.append((cid,folder,backup,known_pack(manager,cid,name)))
         before=read_scope(root)
-        if before!=manager.scope.state:raise RuntimeError('스킨 적용 범위가 변경되었습니다. 다시 시도하세요.')
+        if before!=manager.scope.state:raise RuntimeError('皮肤应用范围已更改，请重试。')
         after={**before,'selections':{cid:[name for name in names if name not in targets.get(cid,())]
                                      for cid,names in before['selections'].items()}}
-        if progress:progress(total,total,'Mods에서 제거 중')
+        if progress:progress(total,total,'正在从 Mods 移除')
         control.check()
         if retired:
             TransactionManager.execute([(folder,backup.name) for _,folder,backup,_ in retired],
@@ -442,7 +442,7 @@ def delete_packages(manager,*,control=None,progress=None):
         manager.scope.state=after
         pending=reserve_retired(manager,retired)
         manager.fast_switch_packs.clear()
-    if progress:progress(total,total,'변경 확정 · 정리 중')
+    if progress:progress(total,total,'更改已确认 · 清理中')
     return len(retired),pending,recycle_retired(manager,retired)
 
 
@@ -490,25 +490,25 @@ def known_pack(manager, cid, name=None, *, active=False, require_listed=True, st
     info = manager.db.data['characters'].get(cid)
     try:
         if info is None:
-            raise PackStateError('캐릭터 스킨 폴더를 찾을 수 없습니다.')
+            raise PackStateError('找不到角色皮肤文件夹。')
         if name is None:
             names=pack_names(info)
             reloaded=info.get('overlay_reloaded_skin')
             name=reloaded if reloaded in names else next(iter(names),PACK_NAME)
         if not is_pack_name(name) or (require_listed and name not in info['known_skins']):
-            raise PackStateError('등록된 스킨 패키지가 없습니다.')
+            raise PackStateError('没有已注册的皮肤包。')
         parent = manager.mods_path / skin_parent(info, name)
         folder = checked_path(manager.mods_path, parent / name)
         if not active:
             disabled=checked_path(manager.mods_path,parent/(DISABLED+name))
             if not folder.is_dir():folder=disabled
-            elif disabled.is_dir():raise PackStateError('같은 이름의 활성 패키지와 DISABLED 폴더가 모두 있습니다.')
+            elif disabled.is_dir():raise PackStateError('同名启用包与 DISABLED 文件夹同时存在。')
         manifest = checked_path(manager.mods_path, folder / MANIFEST)
         ini = checked_path(manager.mods_path, folder / PACK_INI)
         stamps = [(stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
                   for stat in (manifest.stat(), ini.stat())]
         if any(stamp[-1] > MAX_INI_BYTES for stamp in stamps):
-            raise PackStateError('패키지 INI 또는 목록 파일이 크기 제한을 넘었습니다.')
+            raise PackStateError('皮肤包 INI 或列表文件超出大小限制。')
         key=(cid,name)
         cached = manager.fast_switch_packs.get(key)
         if cached is not None and cached[0] == (folder,stamps):
@@ -519,16 +519,16 @@ def known_pack(manager, cid, name=None, *, active=False, require_listed=True, st
         skins = data.get('skins')
         version = data.get('version')
         if type(version) is not int or version not in (2,3,4,5):
-            raise PackStateError(f'지원하지 않는 패키지 형식입니다. · 형식 {version}')
+            raise PackStateError(f'不支持的皮肤包格式 · 格式 {version}')
         if data.get('character') != cid:
-            raise PackStateError('다른 캐릭터용 스킨 패키지입니다.')
+            raise PackStateError('这是其他角色的皮肤包。')
         address = data.get('address') if version != 2 else None
         limit=MAX_VARIANTS if version>=4 else ADDRESS_SIZE
         if (not isinstance(skins, list) or not 2 <= len(skins) <= limit
                 or (version!=2 and (type(address) is not int or address<1
                                     or address_blocks(address,skins)[-1]>MAX_PACK_ADDRESSES))
                 or not all(isinstance(name, str) and name for name in skins) or len(set(skins)) != len(skins)):
-            raise PackStateError('패키지 스킨 목록 또는 전환 키 주소가 올바르지 않습니다.')
+            raise PackStateError('皮肤包的皮肤列表或切换键地址无效。')
         recorded=data.get('ini_sha256')
         previous=data.get('previous_ini_sha256') if version==5 else None
         if not isinstance(previous,str) or len(previous)!=64:previous=None
@@ -544,7 +544,7 @@ def known_pack(manager, cid, name=None, *, active=False, require_listed=True, st
             digest=previous
             modifiers=False
         else:
-            raise PackStateError(f'{PACK_INI}의 전환 규칙이 패키지 기록과 다릅니다.')
+            raise PackStateError(f'{PACK_INI} 的切换规则与皮肤包记录不一致。')
         pack = PackInfo(digest, tuple(skins), address, modifiers, previous, initial_slot)
         manager.fast_switch_packs[key] = (folder,stamps), pack
         return pack
@@ -553,9 +553,9 @@ def known_pack(manager, cid, name=None, *, active=False, require_listed=True, st
     except FileNotFoundError as exc:
         if strict:
             missing=Path(exc.filename).name if exc.filename else PACK_INI
-            raise PackStateError(f'패키지 파일을 찾을 수 없습니다. · {missing}') from exc
+            raise PackStateError(f'找不到皮肤包文件 · {missing}') from exc
     except (OSError, ValueError, AttributeError) as exc:
-        if strict:raise PackStateError(f'패키지 목록을 읽지 못했습니다. · {exc}') from exc
+        if strict:raise PackStateError(f'无法读取皮肤包列表 · {exc}') from exc
     return None
 
 
@@ -609,7 +609,7 @@ def active_packs(manager, *, strict=False):
             pack=known_pack(manager,cid,name,require_listed=False,strict=True)
             expected=info.get('overlay_loaded_pack_digest')
             if (expected and expected!=pack.digest) or (not expected and pack.modifiers and pack.previous_digest):
-                raise PackStateError('로드된 INI가 바뀌었습니다. RSM에서 적용 · F10을 눌러 주세요.')
+                raise PackStateError('已加载的 INI 发生变化，请在 RSM 中按「应用 · F10」。')
         except PackStateError as exc:
             if info.get('overlay_loaded_pack_digest')=='reload-required' and reserved_blocks(info):
                 continue
@@ -622,7 +622,7 @@ def active_packs(manager, *, strict=False):
     blocks=reserved+[block for pack in occupied if pack.address is not None
             for block in address_blocks(pack.address,pack.skins)]
     if ((len(occupied)>1 or reserved) and any(pack.address is None for pack in occupied)) or len(blocks)!=len(set(blocks)):
-        if strict:raise PackStateError('게임에 로드된 패키지의 전환 키가 겹칩니다. 패키지 하나를 끄고 F10을 눌러 주세요.')
+        if strict:raise PackStateError('游戏中已加载的皮肤包切换键冲突，请关闭一个包后按 F10。')
         return {}
     return loaded
 
@@ -651,11 +651,11 @@ def plan_switch(manager, cid, pack=None, *, steps=None, skin=None, strict=False)
         pack = active_packs(manager,strict=strict).get(cid)
     if pack is None or not manager.scope.applies(cid):
         if strict:
-            if not manager.scope.applies(cid):raise PackStateError('현재 스킨 적용 범위 밖의 캐릭터입니다.')
-            raise PackStateError('패키지를 적용한 뒤 게임에서 F10을 한 번 눌러 주세요.')
+            if not manager.scope.applies(cid):raise PackStateError('该角色不在当前皮肤应用范围内。')
+            raise PackStateError('应用皮肤包后请在游戏中按一次 F10。')
         return None
     if [original_name(path) for path in manager.get_folders(cid) if not is_disabled(path)] != [name]:
-        if strict:raise PackStateError('현재 캐릭터의 활성 폴더를 확인할 수 없습니다. ⌘로 패키지를 적용해 주세요.')
+        if strict:raise PackStateError('无法确认当前角色的启用文件夹，请用 ⌘ 应用皮肤包。')
         return None
     previous = selected_variant(manager, cid, pack)
     excluded = info['excluded_skins']

@@ -32,19 +32,19 @@ class SkinManager:
             with os.scandir(character_path) as entries:
                 for entry in entries:
                     if entry.name.startswith(("__GIMI_TEMP_", "__GIMI_ROLLBACK_")):
-                        raise RuntimeError(f"{character}: 중단된 폴더 작업을 먼저 확인하세요.")
+                        raise RuntimeError(f"{character}：请先检查中断的文件夹操作。")
                     name=original_name(entry)
                     if name in expected and skin_parent(info,name)==parent and is_plain_directory(entry):
                         folders.append((name,character_path/entry.name))
 
         found = {name for name,_ in folders}
         if len({name.casefold() for name,_ in folders}) != len(folders):
-            raise RuntimeError(f"{character}: 중복 스킨 폴더")
+            raise RuntimeError(f"{character}：皮肤文件夹重复")
 
         if found != expected:
             raise RuntimeError(
-                f"{character}: 폴더 목록이 변경되었습니다. "
-                "먼저 새로고침하세요."
+                f"{character}：文件夹列表已变化。"
+                "请先刷新。"
             )
 
         return [folder for _,folder in folders]
@@ -78,8 +78,8 @@ class SkinManager:
 
         if len(enabled) > 1 and not allow_default:
             raise RuntimeError(
-                f"{character}: 활성화된 비제외 스킨이 "
-                f"{len(enabled)}개입니다."
+                f"{character}：已启用且未排除的皮肤有 "
+                f"{len(enabled)}个。"
             )
 
         current = {original_name(folder) for folder in enabled}
@@ -94,7 +94,7 @@ class SkinManager:
                 folder = enabled[0]
                 return [(folder, DISABLED + original_name(folder))], None
             raise NoRandomCandidate(
-                f"{character}: 랜덤 후보가 없습니다."
+                f"{character}：没有随机候选。"
             )
 
         selected = random.choice(candidates)
@@ -132,7 +132,7 @@ class SkinManager:
         eligible = [name for name in info['known_skins'] if name not in info['excluded_skins']]
         current = set(enabled).intersection(eligible)
         if len(current) > 1 and not allow_default:
-            raise RuntimeError(f'{character}: 활성화된 비제외 스킨이 {len(current)}개입니다.')
+            raise RuntimeError(f'{character}：已启用且未排除的皮肤有 {len(current)}个。')
         candidates = [name for name in eligible if name not in current and name!=avoid and not is_pack_name(name)]
         if not candidates and len(current) > 1:
             candidates = [name for name in eligible if name in current and not is_pack_name(name)]
@@ -140,7 +140,7 @@ class SkinManager:
             return random.choice(candidates)
         if allow_default and current and set(enabled) == current:
             return None
-        raise NoRandomCandidate(f'{character}: 랜덤 후보가 없습니다.')
+        raise NoRandomCandidate(f'{character}：没有随机候选。')
 
     def plan_preferred(self, character):
         info = self.db.data["characters"][character]
@@ -148,12 +148,12 @@ class SkinManager:
 
         if not preferred:
             raise RuntimeError(
-                f"{character}: 최우선 스킨이 지정되지 않았습니다."
+                f"{character}：未指定首位皮肤。"
             )
 
         if preferred in info["excluded_skins"]:
             raise RuntimeError(
-                f"{character}: 최우선/제외 설정이 충돌합니다."
+                f"{character}：首位/排除设置冲突。"
             )
 
         folders = self.get_folders(character)
@@ -180,7 +180,7 @@ class SkinManager:
 
     def random_many(self, characters):
         if not characters:
-            raise ValueError("대상 캐릭터가 없습니다.")
+            raise ValueError("没有目标角色。")
 
         if self.scope.restricted:
             results = {cid: self.scoped_random(cid) for cid in characters}
@@ -219,7 +219,7 @@ class SkinManager:
                 info = self.db.data['characters'][cid]
                 skin = info['preferred_skin']
                 if not skin or skin in info['excluded_skins']:
-                    raise ValueError(f'{cid}: 적용할 최우선 스킨이 없습니다.')
+                    raise ValueError(f'{cid}：没有可应用的首位皮肤。')
                 choices[cid] = skin
             self.scope.execute(self.scope.prepare(choices=choices, preserve_excluded=True))
             return

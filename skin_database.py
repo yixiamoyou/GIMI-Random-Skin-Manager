@@ -34,12 +34,7 @@ def skin_parent(info,skin):
 
 
 def find_character_id(folder_name, database):
-    """
-    Match folders such as:
-    나히다 Nahida
-    푸리나 Furina
-    Nahida
-    """
+    """\n    Match folders such as:\n    纳西妲 Nahida\n    芙宁娜 Furina\n    Nahida\n    """
     normalized = normalize(folder_name)
     identities=folder_traveler_variants(folder_name)
     if identities:
@@ -81,7 +76,7 @@ class SkinDatabase:
     ):
         self.mods_path = Path(mods_path).resolve()
         self.database_file = Path(database_file)
-        if is_link(self.database_file):raise ValueError('연결된 스킨 데이터베이스를 사용할 수 없습니다.')
+        if is_link(self.database_file):raise ValueError('无法使用链接的皮肤数据库。')
 
         with open(names_file, "r", encoding="utf-8") as f:
             self.names = json.load(f)
@@ -119,14 +114,14 @@ class SkinDatabase:
         if self.database_file.exists():
             backup_dir = self.database_file.parent / "backups"
             backup_dir.mkdir(exist_ok=True)
-            if is_link(backup_dir):raise ValueError('연결된 백업 폴더를 사용할 수 없습니다.')
+            if is_link(backup_dir):raise ValueError('无法使用链接的备份文件夹。')
 
             timestamp = datetime.now().strftime(
                 "%Y%m%d_%H%M%S"
             )
 
             backup=backup_dir/f"database_{timestamp}.json"
-            if is_link(backup):raise ValueError('연결된 백업 파일을 사용할 수 없습니다.')
+            if is_link(backup):raise ValueError('无法使用链接的备份文件。')
             shutil.copy2(self.database_file,backup)
 
         atomic_json(self.database_file,self.data)
@@ -148,7 +143,7 @@ class SkinDatabase:
             if name.casefold().startswith('disabled .rsm-pack-'):continue
             folder=parent/name
             if name.startswith(("__GIMI_TEMP_", "__GIMI_ROLLBACK_")):
-                raise RuntimeError(f"중단된 폴더 작업을 확인하세요: {folder}")
+                raise RuntimeError(f"请检查中断的文件夹操作：{folder}")
             if self.has_ini(folder):yield folder
 
     def traveler_sources(self,parent):
@@ -201,7 +196,7 @@ class SkinDatabase:
     def scan(self):
         if not self.mods_path.is_dir():
             raise FileNotFoundError(
-                f"Mods 폴더가 없습니다: {self.mods_path}"
+                f"Mods 文件夹不存在：{self.mods_path}"
             )
 
         self.recovered_transaction=TransactionManager.recover(self.mods_path)
@@ -272,8 +267,8 @@ class SkinDatabase:
             applied=previous.get('overlay_reloaded_skin')
             pack_digest=previous.get('overlay_loaded_pack_digest')
             if (same_mods and isinstance(applied,str)
-                    and (applied in available or applied in ('RSM 빠른 전환','RSM 스킨 패키지')
-                         or ('RSM 스킨 패키지' in applied and isinstance(pack_digest,str)))):
+                    and (applied in available or applied in ('RSM 빠른 전환','RSM 皮肤包')
+                         or ('RSM 皮肤包' in applied and isinstance(pack_digest,str)))):
                 updated[character_id]['overlay_reloaded_skin']=applied
                 if isinstance(pack_digest,str):
                     updated[character_id]['overlay_loaded_pack_digest']=pack_digest
@@ -320,10 +315,10 @@ class SkinDatabase:
         info = self.data["characters"][character]
 
         if skin not in info["known_skins"]:
-            raise ValueError("존재하지 않는 스킨입니다.")
+            raise ValueError("皮肤不存在。")
 
         if skin in info["excluded_skins"]:
-            raise ValueError("제외 스킨은 최우선으로 지정할 수 없습니다.")
+            raise ValueError("已排除的皮肤不能设为首位。")
 
         info["preferred_skin"] = skin
         self.save()
@@ -333,14 +328,14 @@ class SkinDatabase:
 
         if info["preferred_skin"] in skins:
             raise ValueError(
-                "최우선 스킨은 제외 목록에 넣을 수 없습니다."
+                "首位皮肤不能加入排除列表。"
             )
 
         unknown = set(skins) - set(info["known_skins"])
 
         if unknown:
             raise ValueError(
-                f"존재하지 않는 스킨: {unknown}"
+                f"皮肤不存在：{unknown}"
             )
 
         info["excluded_skins"] = list(skins)

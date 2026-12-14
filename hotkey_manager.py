@@ -290,12 +290,12 @@ class HotkeyManager:
             if self.on_overlay_wheel:
                 raw_window=self.register_raw_wheel()
                 wheel_hook=self.install_overlay_wheel()
-                if not raw_window and not wheel_hook[0]:missing.append('RSM 마우스 휠')
+                if not raw_window and not wheel_hook[0]:missing.append('RSM 鼠标滚轮')
             if getattr(self,'on_manual_reload',None) or getattr(self,'on_field_input',None):
                 reload_hook=self.observe_f10()
-                if not reload_hook[0]:missing.append('숫자키·수동 F10 감지')
+                if not reload_hook[0]:missing.append('数字键·手动 F10 检测')
             if self.on_error:
-                self.on_error('입력 등록 실패 · '+', '.join(missing) if missing else '핫키 및 마우스 입력 준비 완료')
+                self.on_error('输入注册失败 · '+', '.join(missing) if missing else '热键与鼠标输入已就绪')
             self.dispatch_messages(bindings,raw_window)
         finally:
             if reload_hook and reload_hook[0]:self.user32.UnhookWindowsHookEx(reload_hook[0])

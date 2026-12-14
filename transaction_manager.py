@@ -23,7 +23,7 @@ def valid_scope(state):
                 and len(set(items))==len(items))
 
     if not isinstance(state,dict) or state.get('mode') not in SCOPE_MODES:
-        raise ValueError('스킨 적용 범위 기록이 잘못되었습니다.')
+        raise ValueError('皮肤应用范围记录无效。')
     mode,members,selections=state['mode'],state.get('members'),state.get('selections')
     limits={'all':(0,0),'current':(1,1),'party':(1,4)}
     low,high=limits[mode]
@@ -31,14 +31,14 @@ def valid_scope(state):
             or not names(members) or not low<=len(members)<=high or not isinstance(selections,dict)
             or any(not isinstance(cid,str) or not cid or not names(skins) for cid,skins in selections.items())
             or (mode=='all' and selections)):
-        raise ValueError('스킨 적용 범위 기록이 잘못되었습니다.')
+        raise ValueError('皮肤应用范围记录无效。')
     return state
 
 
 def read_scope(root):
     path=checked_path(root,root/SCOPE_FILE)
     if not path.exists():return {'mode':'all','members':[],'selections':{}}
-    if path.stat().st_size>MAX_PLAN_BYTES:raise ValueError('스킨 적용 범위 기록이 너무 큽니다.')
+    if path.stat().st_size>MAX_PLAN_BYTES:raise ValueError('皮肤应用范围记录过大。')
     return valid_scope(json.loads(retry_windows_io(path.read_text,encoding='utf-8')))
 
 
@@ -72,7 +72,7 @@ class TransactionManager:
             if scope is not None:
                 before,after=map(valid_scope,scope)
                 if read_scope(root)!=before:
-                    raise RuntimeError('스킨 적용 범위 기록이 변경되었습니다. 다시 시도하세요.')
+                    raise RuntimeError('皮肤应用范围记录已变化，请重试。')
                 if not operations:
                     if after!=before:atomic_json(checked_path(root,root/SCOPE_FILE),after,durable=True)
                     return True
@@ -86,7 +86,7 @@ class TransactionManager:
             atomic_json(journal, state, durable=True)
             if journal.stat().st_size>MAX_PLAN_BYTES:
                 journal.unlink()
-                raise ValueError('한 번에 변경할 폴더 수 또는 경로 길이가 한도를 넘었습니다.')
+                raise ValueError('一次性更改的文件夹数或路径长度超出限制。')
             try:
                 # Keep one handle open. Updating the cursor doesn't replace a file
                 # that a scanner or another reader can have open on Windows.
@@ -101,7 +101,7 @@ class TransactionManager:
                 try:
                     cls.recover_locked(root)
                 except Exception as error:
-                    raise RuntimeError(f'폴더 변경 중단. 복구 기록을 유지합니다. {error}') from original
+                    raise RuntimeError(f'文件夹更改中断，保留恢复记录。{error}') from original
                 raise
             # The committed checkpoint makes a failed or interrupted metadata write replayable.
             if scope is not None and after!=before:
@@ -112,7 +112,7 @@ class TransactionManager:
     @staticmethod
     def checkpoint_path(root,transaction_id):
         if not isinstance(transaction_id,str) or not re.fullmatch('[0-9a-f]{32}',transaction_id):
-            raise ValueError('복구 기록 ID가 잘못되었습니다.')
+            raise ValueError('恢复记录 ID 无效。')
         return checked_path(root,root/f'.rsm-transaction-{transaction_id}.steps')
 
     @staticmethod
@@ -126,7 +126,7 @@ class TransactionManager:
         cursor_file.seek(0)
         data=cursor_file.read(MAX_STEPS_BYTES+1)
         if len(data)>MAX_STEPS_BYTES:
-            raise ValueError('복구 위치 기록이 너무 큽니다.')
+            raise ValueError('恢复位置记录过大。')
         complete,separator,incomplete=data.rpartition(b'\n')
         if incomplete:
             # Stop between writes can leave a partial final record.
@@ -135,7 +135,7 @@ class TransactionManager:
             match=re.fullmatch(rb'(forward|rollback|committed) ([0-9]{1,9})',
                                complete.rsplit(b'\n',1)[-1])
             if not match:
-                raise ValueError('복구 위치 기록 형식이 잘못되었습니다.')
+                raise ValueError('恢复位置记录格式无效。')
             phase,cursor=match.groups()
             return phase.decode('ascii'),int(cursor)
         return state.get('phase'),state.get('cursor')
@@ -153,7 +153,7 @@ class TransactionManager:
     @staticmethod
     def present(path):
         if is_link(path):
-            raise ValueError(f'연결된 폴더 또는 파일입니다: {path}')
+            raise ValueError(f'是链接文件夹或文件：{path}')
         return path.exists()
 
     @classmethod
@@ -163,7 +163,7 @@ class TransactionManager:
         for source, name in operations:
             if (not name or name in ('.','..') or any(c in name for c in '/\\:\x00')
                     or Path(name).name != name):
-                raise ValueError(f'잘못된 대상 폴더 이름: {name}')
+                raise ValueError(f'目标文件夹名无效：{name}')
             target = source.with_name(name)
             checked_path(root, source)
             checked_path(root, target)
@@ -172,7 +172,7 @@ class TransactionManager:
             targets.append(target)
         src = set(sources)
         if len(src) != len(sources) or len(set(targets)) != len(targets):
-            raise ValueError('중복된 폴더 작업입니다.')
+            raise ValueError('文件夹操作重复。')
         for target in targets:
             if cls.present(target) and target not in src:
                 raise FileExistsError(target)
@@ -206,18 +206,18 @@ class TransactionManager:
         if not journal.exists():
             return False
         if journal.stat().st_size > MAX_PLAN_BYTES:
-            raise ValueError('복구 기록이 허용 크기를 넘었습니다.')
+            raise ValueError('恢复记录超出允许大小。')
         state = json.loads(retry_windows_io(journal.read_text,encoding='utf-8'))
         steps = []
         if not isinstance(state,dict) or state.get('version') not in (1,2,3) or not isinstance(state.get('steps'),list):
-            raise ValueError('복구 기록 형식이 잘못되었습니다.')
+            raise ValueError('恢复记录格式无效。')
         scope=valid_scope(state.get('skin_scope')) if state['version']==3 else None
         for item in state['steps']:
             if not isinstance(item,list) or len(item)!=2 or not all(isinstance(p,str) for p in item):
-                raise ValueError('복구 기록 경로 형식이 잘못되었습니다.')
+                raise ValueError('恢复记录路径格式无效。')
             source, target = (checked_path(root,root/p) for p in item)
             if source.parent != target.parent or source == target:
-                raise ValueError('복구 기록의 폴더 범위가 잘못되었습니다.')
+                raise ValueError('恢复记录的文件夹范围无效。')
             steps.append((source,target))
         legacy=None
         if state['version']==1 and 'id' not in state:
@@ -227,18 +227,18 @@ class TransactionManager:
         if state['version']==1:
             previous=checked_path(root,root/PROGRESS)
             if previous.exists():
-                if previous.stat().st_size>4096:raise ValueError('이전 복구 위치 기록이 너무 큽니다.')
+                if previous.stat().st_size>4096:raise ValueError('之前的恢复位置记录过大。')
                 pointer=json.loads(retry_windows_io(previous.read_text,encoding='utf-8'))
-                if not isinstance(pointer,dict):raise ValueError('이전 복구 위치 기록 형식이 잘못되었습니다.')
+                if not isinstance(pointer,dict):raise ValueError('之前的恢复位置记录格式无效。')
                 if pointer.get('id')==state['id']:
                     legacy=previous
                     state.update(phase=pointer.get('phase'),cursor=pointer.get('cursor'))
         with retry_windows_io(progress.open,'a+b') as cursor_file:
             phase,cursor=cls.read_progress(cursor_file,state)
             if type(cursor) is not int or not 0 <= cursor <= len(steps) or phase not in ('forward','rollback','committed'):
-                raise ValueError('복구 기록의 작업 단계가 잘못되었습니다.')
+                raise ValueError('恢复记录的操作阶段无效。')
             if phase=='committed':
-                if cursor!=len(steps):raise ValueError('복구 기록의 완료 단계가 잘못되었습니다.')
+                if cursor!=len(steps):raise ValueError('恢复记录的完成阶段无效。')
                 if scope is not None and read_scope(root)!=scope:
                     atomic_json(checked_path(root,root/SCOPE_FILE),scope,durable=True)
             else:
@@ -255,7 +255,7 @@ class TransactionManager:
             if existing==(False,True) and phase=='forward':cursor+=1
             elif existing==(True,False) and phase=='rollback':cursor-=1
             elif existing[0]==existing[1]:
-                raise FileExistsError(f'복구 중 폴더 상태를 확인하세요: {source} / {target}')
+                raise FileExistsError(f'恢复中请检查文件夹状态：{source} / {target}')
         cls.save_progress(cursor_file,'rollback',cursor)
         for source,target in reversed(steps[:cursor]):
             cls.move(target,source,root)

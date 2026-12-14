@@ -26,14 +26,14 @@ def checked_path(root, path):
     root, path = Path(root), Path(path)
     relative = path.relative_to(root)
     if not relative.parts or '..' in relative.parts or any(':' in part for part in relative.parts):
-        raise ValueError(f'Mods 경로 범위 오류: {path}')
+        raise ValueError(f'Mods 路径范围错误：{path}')
     cursor = root
     if is_link(cursor):
-        raise ValueError(f'Mods 경로 연결은 사용할 수 없습니다: {cursor}')
+        raise ValueError(f'不能使用链接的 Mods 路径：{cursor}')
     for part in relative.parts:
         cursor /= part
         if is_link(cursor):
-            raise ValueError(f'연결된 폴더 또는 파일입니다: {cursor}')
+            raise ValueError(f'是链接文件夹或文件：{cursor}')
     return cursor
 
 
@@ -89,7 +89,7 @@ def atomic_bytes(path,data):
 
 def recycle_folder(path):
     """Request Windows Shell deletion with the Recycle Bin option."""
-    if os.name!='nt':raise OSError('Windows에서만 스킨을 휴지통으로 보낼 수 있습니다.')
+    if os.name!='nt':raise OSError('仅 Windows 可将皮肤放入回收站。')
     import ctypes as c
     from ctypes import wintypes as w
 
@@ -104,5 +104,5 @@ def recycle_folder(path):
     remove.argtypes=[c.POINTER(FileOperation)]
     remove.restype=c.c_int
     result=remove(c.byref(operation))
-    if operation.aborted:raise OSError('스킨 삭제가 취소되었습니다.')
-    if result:raise OSError(f'스킨 삭제에 실패했습니다. Windows 코드 {result:#x}')
+    if operation.aborted:raise OSError('已取消删除皮肤。')
+    if result:raise OSError(f'删除皮肤失败，Windows 代码 {result:#x}')

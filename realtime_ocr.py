@@ -221,7 +221,7 @@ class RealtimeRecognition:
             names=dict(self.d.names)
             exact=set(getattr(self.d.names,'exact_only',()))
             traveler_aliases=set()
-            for label in ('여행자','남행자','Traveler','Traveller',hud_name):
+            for label in ('旅行者','空（男主）','Traveler','Traveller',hud_name):
                 key=normalize(label)
                 if key and (key not in names or traveler_member(names[key][1],variant)==variant):
                     names[key]=(label,variant)
@@ -265,7 +265,7 @@ class RealtimeRecognition:
         if compact and (not hud[1] or not hud[6] or hud[7].get('geometry',{}).get('mode')!='height'):
             del im, hud
             full,full_meta=self.capture(broad,executables)
-            if full_meta!=meta:raise RuntimeError("축소 캡처 후 게임 창 변경")
+            if full_meta!=meta:raise RuntimeError("缩小捕获后游戏窗口变化")
             im,meta=full,full_meta;hud=self.d.inspect_hud(im)
             fallback=True
         else:fallback=False
@@ -402,11 +402,11 @@ class RealtimeRecognition:
                 self.context = context
             if state is None:
                 if previous_state is not None or attempt:
-                    return failure('hud_layout', '게임 HUD 또는 온필드 확인 실패')
+                    return failure('hud_layout', '游戏 HUD 或场上确认失败')
                 del hud
                 continue
             if previous_state is not None and state != previous_state:
-                return failure('hud_changed', '인식 중 게임 창 또는 대상 슬롯 변경')
+                return failure('hud_changed', '识别中游戏窗口或目标槽位变化')
             if previous_state is None and on_hud_ready is not None:
                 on_hud_ready()
             previous_state = state
@@ -456,7 +456,7 @@ class RealtimeRecognition:
                         if match is not None:seen[slot]=match
                         continue
                 if len({e.cid for e in combined}) > 1:
-                    return failure('name_conflict', '이름 후보 충돌')
+                    return failure('name_conflict', '名称候选冲突')
                 match = choose(combined, cross_frame=bool(old_evidence and evidence))
                 if match is not None:
                     seen[slot] = (match, 'ocr', visual)
@@ -473,9 +473,9 @@ class RealtimeRecognition:
                 continue
             ids = [data[0].cid for data in accepted.values()]
             if len(ids) != len(set(ids)):
-                return failure('duplicate', '파티 이름 중복')
+                return failure('duplicate', '队伍名称重复')
             if len(set(ids) & TRAVELER_NAMES.keys()) > 1:
-                return failure('traveler_uncertain', '같은 파티에서 Traveler 후보가 서로 충돌합니다.')
+                return failure('traveler_uncertain', '同一队伍中旅行者候选互相冲突。')
             report.update(party=ids if scope == 'party' else None,
                           on_field=accepted[active][0].cid if active in accepted else None,
                           party_count=count, active_slot=active, confirmed_slots=list(wanted),
@@ -486,8 +486,8 @@ class RealtimeRecognition:
         missing=[str(slot) for slot in wanted if slot not in accepted] if previous_state is not None else []
         slots=', '.join(missing)
         if traveler_unresolved:
-            return failure('traveler_uncertain', f'여행자 이름 또는 초상화 확인 보류 · {slots}번 슬롯')
-        return failure('name_uncertain', f'캐릭터 이름 확인 실패 · {slots}번 슬롯' if slots else '현재 슬롯의 캐릭터를 확인할 수 없습니다.')
+            return failure('traveler_uncertain', f'暂停确认旅行者名称或头像 · {slots}号槽位')
+        return failure('name_uncertain', f'角色名称确认失败 · {slots}号槽位' if slots else '无法确认当前槽位的角色。')
 
     def confirms_traveler(self, hud, slot, cid):
         evidence = self.traveler_portrait(hud, slot)
@@ -495,7 +495,7 @@ class RealtimeRecognition:
 
     def verify_live(self, report, executables, *, hud_evidence=None):
         if self.pending is None or self.pending[2] is not report:
-            return {'ok': False, 'reason': '검증 참조 없음'}
+            return {'ok': False, 'reason': '无验证参考'}
         state, accepted, _ = self.pending
         self.discard_pending()
         scope = report['scope']
@@ -516,7 +516,7 @@ class RealtimeRecognition:
             hud,meta=grab()
             observed=self.state(hud,meta,scope)
         if observed != state:
-            return {'ok': False, 'reason': '변경 전 HUD 또는 대상 슬롯 변경'}
+            return {'ok': False, 'reason': '更改前 HUD 或目标槽位变化'}
         active = hud[6]
         matches = {}
         latest = {}
@@ -574,14 +574,14 @@ class RealtimeRecognition:
                     if checked is not None and checked.cid == previous.cid:
                         candidates.append((checked,'ocr'))
             if len(candidates) != 1:
-                reason='변경 전 캐릭터 화면이 일치하지 않습니다.'
-                if scope=='party':reason+=f' · {slot}번 슬롯'
+                reason='更改前角色画面不一致。'
+                if scope=='party':reason+=f' · {slot}号槽位'
                 return {'ok': False, 'reason': reason, 'slot': slot}
             evidence, source = candidates[0]
             matches[slot] = evidence.cid
             latest[slot] = (evidence, source, visual)
         if len(set(matches.values())) != len(matches):
-            return {'ok': False, 'reason': '변경 전 파티 구성 중복'}
+            return {'ok': False, 'reason': '更改前队伍编成重复'}
         # Only fresh, verified OCR can establish a reusable reference. A hit
         # never moves the reference toward a noisy image.
         if active is not None:

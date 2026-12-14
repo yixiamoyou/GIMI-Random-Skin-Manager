@@ -77,7 +77,7 @@ def read_sections(path):
     with path.open('rb') as file:
         raw = file.read(MAX_INI_BYTES + 1)
     if len(raw) > MAX_INI_BYTES:
-        raise UnsupportedSkin('INI가 너무 큽니다.')
+        raise UnsupportedSkin('INI 文件过大。')
     encoding = 'utf-16' if raw.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig'
     sections = {}
     lines = None
@@ -99,10 +99,10 @@ def read_sections(path):
                     lines=[]
                     duplicate_resources.append((name,lines))
                     continue
-                raise UnsupportedSkin(f'[{header[1]}] 섹션이 중복됩니다.')
+                raise UnsupportedSkin(f'[{header[1]}] 区块重复。')
             if (not name.startswith(('textureoverride','shaderoverride','resource','commandlist','key','customshader'))
                     and name not in CREDIT_SECTIONS):
-                raise UnsupportedSkin(f'[{header[1]}] 섹션은 일반 전환으로 적용해야 합니다.')
+                raise UnsupportedSkin(f'[{header[1]}] 区块必须用普通切换应用。')
             section_names[name] = header[1]
             lines = sections[name] = []
         elif lines is not None:
@@ -112,10 +112,10 @@ def read_sections(path):
         elif namespace is None and re.fullmatch(r'namespace\s*=\s*[\w.\\-]+', line, re.I):
             namespace = line.split('=', 1)[1].strip()
         else:
-            raise UnsupportedSkin('INI 헤더 앞에 지원하지 않는 설정이 있습니다.')
+            raise UnsupportedSkin('INI 头部之前有不支持的设置。')
     for name,lines in duplicate_resources:
         if lines!=sections[name]:
-            raise UnsupportedSkin(f'[{section_names[name]}] 섹션이 서로 다른 값으로 중복됩니다.')
+            raise UnsupportedSkin(f'[{section_names[name]}] 区块以不同值重复。')
     return sections, section_names, namespace
 
 
@@ -128,7 +128,7 @@ def properties(lines, *, repeat_commands=False):
         value = value.strip()
         repeatable = repeat_commands and key in ('draw', 'drawindexed', 'run')
         if not eq or not key or not value or (key in seen and not repeatable):
-            raise UnsupportedSkin('지원하지 않는 조건문 또는 중복 속성이 있습니다.')
+            raise UnsupportedSkin('存在不支持的条件语句或重复属性。')
         seen.add(key)
         entries.append((key, value))
     return entries
@@ -139,7 +139,7 @@ def read_credit(sections):
     if not present:
         return None
     if present != CREDIT_SECTIONS:
-        raise UnsupportedSkin('제작자 알림 설정이 표준 내보내기 형식과 다릅니다.')
+        raise UnsupportedSkin('作者提示设置与标准导出格式不一致。')
     def compact(line):
         return re.sub(r'\s+', '', line).casefold()
 
@@ -158,12 +158,12 @@ def read_credit(sections):
             or command[2] != r'prerun=customshader\shaderfixes\help.ini\formattext'
             or not re.fullmatch(r'pre\$\\shaderfixes\\help\.ini\\notification_timeout=time\+\d+(?:\.\d+)?',command[3])
             or command[4] not in ('$creditinfo=1', '$creditinfo=2') or command[5] != 'endif'):
-        raise UnsupportedSkin('제작자 알림 설정이 표준 내보내기 형식과 다릅니다.')
+        raise UnsupportedSkin('作者提示设置与标准导出格式不一致。')
     resource = dict(properties(sections['resourcecreditinfo']))
     text = resource.get('data', '')
     if (resource.keys() != {'type', 'data'} or resource['type'].casefold() != 'buffer'
             or not re.fullmatch(r'"[^"\r\n]+"', text)):
-        raise UnsupportedSkin('제작자 표기 리소스를 읽을 수 없습니다.')
+        raise UnsupportedSkin('无法读取作者署名资源。')
     return text, command[3].rsplit('+', 1)[1]
 
 
@@ -174,18 +174,18 @@ def read_resource(folder, ini, name, lines):
     filename = values.pop('filename', None)
     if (filename is None or values.keys() - {'type', 'format', 'stride'}
             or any(not re.fullmatch(r'[A-Za-z0-9_]+', value) for value in values.values())):
-        raise UnsupportedSkin(f'[{name}]에 파일 기반 형식과 다른 리소스가 있습니다.')
+        raise UnsupportedSkin(f'[{name}] 中存在与文件型格式不同的资源。')
     relative = PureWindowsPath(filename.strip('"'))
     if relative.drive or relative.root or not relative.parts or relative.is_reserved():
-        raise UnsupportedSkin(f'[{name}]이 외부 리소스를 참조합니다.')
+        raise UnsupportedSkin(f'[{name}] 引用了外部资源。')
     try:
         asset = checked_path(folder, ini.parent.joinpath(*relative.parts))
     except ValueError as exc:
-        raise UnsupportedSkin(f'[{name}]의 파일이 스킨 폴더 밖에 있거나 연결된 경로입니다.') from exc
+        raise UnsupportedSkin(f'[{name}] 的文件位于皮肤文件夹之外或是链接路径。') from exc
     if asset.suffix.casefold() not in ASSETS:
-        raise UnsupportedSkin(f'[{name}]의 파일 형식을 지원하지 않습니다 · {filename}')
+        raise UnsupportedSkin(f'[{name}] 的文件格式不受支持 · {filename}')
     if not asset.is_file():
-        raise UnsupportedSkin(f'[{name}]에서 참조하는 파일이 없습니다 · {filename}')
+        raise UnsupportedSkin(f'[{name}] 引用的文件不存在 · {filename}')
     return asset, values
 
 
@@ -199,7 +199,7 @@ def frozen_entries(lines, profile):
         key,eq,value=line.partition('=')
         key,value=key.strip().casefold(),value.strip()
         if not eq or not key or not value:
-            raise UnsupportedSkin(f'지원하지 않는 그리기 명령 · {line[:120]}')
+            raise UnsupportedSkin(f'不支持的绘制命令 · {line[:120]}')
         yield key,value
 
 
@@ -243,7 +243,7 @@ def load_units(folder,files,saved):
             existing=profiles.get(profile.namespace)
             if existing is not None:
                 if (existing.values.keys() | existing.volatile.keys()) & (profile.values.keys() | profile.volatile.keys()):
-                    raise UnsupportedSkin('여러 INI에서 같은 옵션을 중복 선언합니다.')
+                    raise UnsupportedSkin('多个 INI 重复声明了同一选项。')
                 existing.values.update(profile.values)
                 existing.saved.update(profile.saved)
                 existing.volatile.update(profile.volatile)
@@ -256,7 +256,7 @@ def load_units(folder,files,saved):
 
     if declared_keys and not any(profile.values for profile in profiles.values()):
         path,section=declared_keys[0]
-        raise UnsupportedSkin(f'{path.name} · [{section}]의 자체 토글에서 고정할 수 있는 옵션이 없습니다.')
+        raise UnsupportedSkin(f'{path.name} · [{section}] 的自带开关中没有可固定的选项。')
     for unit in units:
         unit.profile.profiles=profiles
         if {'keyguimenu','commandlistguimenu'}<=unit.sections.keys():
@@ -290,11 +290,11 @@ def match_override(unit,name,lines):
     match={key:value.casefold() for key,value in header.items() if key in match_keys}
     hash_pattern=SHADER_HASH if shader else HASH
     if not hash_pattern.fullmatch(match.get('hash','')):
-        raise UnsupportedSkin(f'[{name}]의 해시를 읽을 수 없습니다.')
+        raise UnsupportedSkin(f'[{name}] 的哈希无法读取。')
     for key in match_keys-{'hash'}:
         if key in match:
             if not re.fullmatch(r'[0-9]{1,10}',match[key]) or int(match[key])>0xffffffff:
-                raise UnsupportedSkin(f'[{name}]의 {key} 조건을 읽을 수 없습니다.')
+                raise UnsupportedSkin(f'[{name}] 的 {key} 条件读取失败。')
             match[key]=str(int(match[key]))
     static={key:value for key,value in header.items() if key in static_keys}
     if 'filter_index' in static:
@@ -303,7 +303,7 @@ def match_override(unit,name,lines):
         match['section']='shader'
         duplicate=static.get('allow_duplicate_hash','false').casefold()
         if duplicate not in SHADER_DUPLICATES:
-            raise UnsupportedSkin(f'[{name}]의 셰이더 중복 정책을 읽을 수 없습니다.')
+            raise UnsupportedSkin(f'[{name}] 的着色器重复策略无法读取。')
         if SHADER_DUPLICATES[duplicate]!='false':
             static['allow_duplicate_hash']=SHADER_DUPLICATES[duplicate]
         else:
@@ -318,10 +318,10 @@ def match_override(unit,name,lines):
     if resize and (not {'override_vertex_count','override_byte_stride'}<=resize
                    or any(not re.fullmatch(r'[1-9][0-9]{0,9}',static[key]) for key in resize)
                    or int(static['override_vertex_count'])*int(static['override_byte_stride'])>0x7fff_ffff):
-        raise UnsupportedSkin(f'[{name}]의 버퍼 크기 정보가 잘못되었습니다.')
+        raise UnsupportedSkin(f'[{name}] 的缓冲区大小信息无效。')
     priority=static.get('match_priority','0')
     if not re.fullmatch(r'-?[0-9]{1,10}',priority) or not -2**31<=int(priority)<2**31:
-        raise UnsupportedSkin(f'[{name}]의 오버라이드 우선순위가 잘못되었습니다.')
+        raise UnsupportedSkin(f'[{name}] 的覆盖优先级无效。')
     if 'match_priority' in static:
         static['match_priority']=str(int(priority))
     prefix='shaderoverride' if shader else 'textureoverride'
@@ -348,13 +348,13 @@ class SkinCompiler:
                     continue
                 symbol=unit.symbol(name)
                 if symbol in self.sections:
-                    raise UnsupportedSkin(f'{unit.path.name} · [{name}]의 이름이 스킨 안에서 중복됩니다.')
+                    raise UnsupportedSkin(f'{unit.path.name} · [{name}] 的名称在皮肤内重复。')
                 self.sections[symbol]=unit,lines
 
     def resource(self,unit,operand):
         symbol=unit.reference(operand)
         if symbol not in self.sections or not symbol[1].startswith('resource'):
-            raise UnsupportedSkin(f'참조 리소스를 스킨 폴더에서 찾을 수 없습니다 · {operand[:120]}')
+            raise UnsupportedSkin(f'在皮肤文件夹中找不到引用资源 · {operand[:120]}')
         if symbol not in self.resource_labels:
             origin,lines=self.sections[symbol]
             label=f'{len(self.resources)}:{symbol[1]}'
@@ -365,13 +365,13 @@ class SkinCompiler:
     def notification(self,unit,operand):
         symbol=unit.reference(operand.removeprefix('ref '))
         if symbol not in self.sections or not symbol[1].startswith('resourcecreditinfo'):
-            raise UnsupportedSkin('로컬 제작자 알림 텍스트를 찾을 수 없습니다.')
+            raise UnsupportedSkin('找不到本地作者提示文本。')
         _,lines=self.sections[symbol]
         data=dict(properties(lines))
         message=data.get('data','')
         if (data.keys()!={'type','data'} or data['type'].casefold()!='buffer'
                 or not re.fullmatch(r'"[^"\r\n]+"',message)):
-            raise UnsupportedSkin('제작자 알림 텍스트 형식을 지원하지 않습니다.')
+            raise UnsupportedSkin('不支持作者提示文本格式。')
         label='notification:'+':'.join(symbol)
         self.notification_text[label]=message
         return ('ref ' if operand.startswith('ref ') else '')+label
@@ -382,7 +382,7 @@ class SkinCompiler:
         if operation in ('ref','reference','copy'):
             target,_,flag=rest.strip().partition(' ')
             if flag not in ('','unless_null') or not target:
-                raise UnsupportedSkin('지원하지 않는 리소스 복사 옵션이 있습니다.')
+                raise UnsupportedSkin('存在不支持的资源复制选项。')
             flags=' '+flag if flag else ''
             prefix=('ref' if operation=='reference' else operation)+' '
         else:
@@ -399,19 +399,19 @@ class SkinCompiler:
             operand=value.casefold()
             if key in TEXFX_DRAW_ARGUMENTS:
                 if not re.fullmatch(r'[0-9]{1,8}(?:\.0{1,6})?',operand) or option_number(operand)>0xffffff:
-                    raise UnsupportedSkin(f'[{name}]의 TexFx 그리기 인수가 범위를 벗어났습니다.')
+                    raise UnsupportedSkin(f'[{name}] 的 TexFx 绘制参数超出范围。')
                 texfx_args.add(key)
                 commands.append((key,operand))
                 continue
             if key=='run' and operand in TEXFX_COMPONENT:
                 default_call=operand==TEXFX_DRAW_WITH_DEFAULTS and not texfx_args
                 if not default_call and not {r'$\texfx\_1',r'$\texfx\_2'}<=texfx_args:
-                    raise UnsupportedSkin(f'[{name}]에서 TexFx Component의 인덱스 수와 시작값을 함께 지정해야 합니다.')
+                    raise UnsupportedSkin(f'[{name}] 中 TexFx Component 必须同时指定索引数与起始值。')
                 texfx_args.clear()
                 commands.append((key,value))
                 continue
             if texfx_args and not (REGISTER.fullmatch(key) or GIMI_TEXTURE.fullmatch(key)):
-                raise UnsupportedSkin(f'[{name}]의 TexFx 인수는 같은 그리기 분기의 Component 호출에 바로 연결되어야 합니다.')
+                raise UnsupportedSkin(f'[{name}] 的 TexFx 参数必须紧接同一绘制分支的 Component 调用。')
 
             phase,sep,bare=key.partition(' ')
             operation=bare.lstrip() if sep and phase in ('pre','post') else key
@@ -429,12 +429,12 @@ class SkinCompiler:
             elif operation.startswith('$'):
                 scope,var=unit.profile.option_scope(operation)
                 if scope is None:
-                    raise UnsupportedSkin(f'[{name}]의 외부 변수 쓰기 · {operation}')
+                    raise UnsupportedSkin(f'[{name}] 写入外部变量 · {operation}')
                 if var in scope.values or var in scope.suppressed:
                     # The package owns a fixed snapshot of these options.
                     continue
                 if var not in scope.volatile:
-                    raise UnsupportedSkin(f'[{name}]의 선언되지 않은 변수 · {operation}')
+                    raise UnsupportedSkin(f'[{name}] 使用了未声明的变量 · {operation}')
                 value=unit.profile.render_value(operand)
                 target=scope.runtime_name(var)
                 commands.append(((phase+' ' if operation!=key else '')+target,value))
@@ -443,7 +443,7 @@ class SkinCompiler:
             elif operation.startswith('resource') and not GIMI_TEXTURE.fullmatch(operation):
                 label=self.resource(unit,operation)
                 if self.resources[label][0] is not None:
-                    raise UnsupportedSkin(f'[{name}]에서 파일 리소스를 덮어씁니다 · {operation}')
+                    raise UnsupportedSkin(f'[{name}] 覆盖了文件资源 · {operation}')
                 commands.append(((phase+' ' if operation!=key else '')+label,self.copy_source(unit,operand)))
             elif operation=='drawindexed' and re.fullmatch(r'(?:=\s*)?0',operand):
                 # Incomplete zero-count commands such as drawindexed == 0 issue no draw.
@@ -462,9 +462,9 @@ class SkinCompiler:
             elif operation=='run':
                 symbol=unit.reference(operand)
                 if symbol not in self.sections or not symbol[1].startswith(('commandlist','customshader')):
-                    raise UnsupportedSkin(f'[{name}]에서 지원하지 않는 명령 호출 · run = {value[:180]}')
+                    raise UnsupportedSkin(f'[{name}] 中不支持的命令调用 · run = {value[:180]}')
                 if symbol in stack or len(stack)>=16:
-                    raise UnsupportedSkin(f'[{name}]의 명령 호출이 순환하거나 너무 깊습니다.')
+                    raise UnsupportedSkin(f'[{name}] 的命令调用循环或嵌套过深。')
                 if symbol[1].startswith('customshader'):
                     commands.append((key,self.custom_shader(symbol,stack+(symbol,))))
                 else:
@@ -480,12 +480,12 @@ class SkinCompiler:
                         self.command_lists[label]=body
                         commands.append((key,label))
             else:
-                raise UnsupportedSkin(f'[{name}]의 {key} 명령은 일반 전환으로 적용해야 합니다.')
+                raise UnsupportedSkin(f'[{name}] 的 {key} 命令必须用普通切换应用。')
 
             if len(commands)>4096:
-                raise UnsupportedSkin(f'[{name}]의 그리기 명령이 너무 많습니다.')
+                raise UnsupportedSkin(f'[{name}] 的绘制命令过多。')
         if texfx_args:
-            raise UnsupportedSkin(f'[{name}]에 대응하는 TexFx Component가 없습니다.')
+            raise UnsupportedSkin(f'[{name}] 没有对应的 TexFx Component。')
         return commands
 
     def custom_shader(self,symbol,stack):
@@ -502,7 +502,7 @@ class SkinCompiler:
             elif re.fullmatch(r'[A-Za-z0-9_ .,+-]{1,120}',value):
                 states[key]=value
             else:
-                raise UnsupportedSkin(f'[{symbol[1]}]의 셰이더 설정을 옮길 수 없습니다 · {key}')
+                raise UnsupportedSkin(f'[{symbol[1]}] 的着色器设置无法迁移 · {key}')
         commands=self.compile(unit,symbol[1],render,stack)
         self.shaders[label]=stages,states,commands
         return label
@@ -514,7 +514,7 @@ def parse_variant(folder,saved=None):
                       part.casefold().startswith('disabled') for part in path.relative_to(folder).parts)),
                  key=lambda path:str(path.relative_to(folder)).casefold())
     if not files:
-        raise UnsupportedSkin('활성 INI를 찾을 수 없습니다.')
+        raise UnsupportedSkin('找不到启用的 INI。')
     units,profiles=load_units(folder,files,saved if saved is not None else SavedOptions())
     compiler=SkinCompiler(folder,units)
     overrides={}
@@ -522,7 +522,7 @@ def parse_variant(folder,saved=None):
     frame_commands=[]
     for unit in units:
         if credit is not None and unit.credit is not None and credit!=unit.credit:
-            raise UnsupportedSkin(f'{unit.path.name} · 스킨 내 INI들의 제작자 알림이 서로 다릅니다.')
+            raise UnsupportedSkin(f'{unit.path.name} · 皮肤内各 INI 的作者提示不一致。')
         credit=credit or unit.credit
         try:
             if unit.credit is None:
@@ -540,7 +540,7 @@ def parse_variant(folder,saved=None):
                             and old_static==new_static and not name.startswith('shaderoverride')):
                         continue
                     if resize or previous.legacy_resize or old_static or new_static or name.startswith('shaderoverride'):
-                        raise UnsupportedSkin(f'[{name}]의 같은 해시에서 로더 설정을 하나로 합칠 수 없습니다.')
+                        raise UnsupportedSkin(f'[{name}] 的同一哈希上无法合并加载器设置。')
                     index=1
                     while (*selector,('occurrence',str(index))) in overrides:
                         index+=1
@@ -549,7 +549,7 @@ def parse_variant(folder,saved=None):
         except (OSError,ValueError) as exc:
             raise UnsupportedSkin(f'{unit.path.name} · {exc}') from exc
     if not (any(source is not None for source,_ in compiler.resources.values()) or compiler.shaders) or not overrides:
-        raise UnsupportedSkin('스킨 폴더 전체에서 모델 또는 텍스처에 연결된 리소스가 없습니다.')
+        raise UnsupportedSkin('整个皮肤文件夹中没有绑定到模型或贴图的资源。')
     fixed_saved=sum(len(profile.used & profile.saved) for profile in profiles.values())
     fixed_defaults=sum(len(profile.used-profile.saved) for profile in profiles.values())
     command_lists=[frame_commands,*(rule.commands for rule in overrides.values()),

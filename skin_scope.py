@@ -6,7 +6,7 @@ from transaction_manager import TransactionManager, read_scope, valid_scope
 from traveler_identity import TRAVELER_NAMES
 
 
-SCOPE_LABELS = {'current': '온 필드 스킨 적용', 'party': '필드 파티 스킨 적용', 'all': '모두 적용'}
+SCOPE_LABELS = {'current': '应用场上皮肤', 'party': '应用大世界队伍皮肤', 'all': '全部应用'}
 
 
 def enabled_skins(folders):
@@ -81,7 +81,7 @@ class SkinScope:
             info = catalog[cid]
             known = set(info['known_skins'])
             if cid in choices and choices[cid] is not None and choices[cid] not in known:
-                raise ValueError(f'{cid}: 저장할 스킨이 없습니다.')
+                raise ValueError(f'{cid}：没有可保存的皮肤。')
             physical = full_scan or mode == 'all' or cid in old_applied or cid in new_applied or cid not in selections
             folders = self.manager.get_folders(cid) if physical else ()
             desired = list(selections[cid]) if cid in selections else enabled_skins(folders)

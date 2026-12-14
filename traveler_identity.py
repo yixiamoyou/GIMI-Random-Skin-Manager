@@ -3,15 +3,15 @@ import re
 from safe_fs import mod_files
 
 
-TRAVELER_NAMES = {'Aether': '아이테르', 'Lumine': '루미네'}
+TRAVELER_NAMES = {'Aether': '空', 'Lumine': '荧'}
 TRAVELER_LABELS = {'Lumine': '여행자 (루미네)', 'Aether': '남행자 (아이테르)'}
 TRAVELER_ALIASES = {
-    'Aether': ('aether','아이테르','playerboy','player boy','travelerboy','travellerboy',
-               'traveler male','male traveler','traveller male','male traveller','남행자','여행자 남'),
-    'Lumine': ('lumine','루미네','playergirl','player girl','travelergirl','travellergirl',
+    'Aether': ('aether','空','playerboy','player boy','travelerboy','travellerboy',
+               'traveler male','male traveler','traveller male','male traveller','空（男主）','여행자 남'),
+    'Lumine': ('lumine','荧','playergirl','player girl','travelergirl','travellergirl',
                'traveler female','female traveler','traveller female','female traveller','여행자 여','여행자 여캐'),
 }
-GENERIC_TRAVELER = {'traveler','traveller','여행자','여행자traveler','traveler여행자',
+GENERIC_TRAVELER = {'traveler','traveller','旅行者','여행자traveler','traveler여행자',
                     '여행자traveller','traveller여행자'}
 
 

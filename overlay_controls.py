@@ -64,7 +64,7 @@ def ranked_names(query,ordered,lookup):
 
 
 def select_party(model,cid):
-    if cid not in model.party:raise ValueError('파티에 없는 캐릭터')
+    if cid not in model.party:raise ValueError('队伍中没有的角色')
     model.active=cid;model.selected=cid;model.manual=True
 
 def cycle_party(model,delta,reorder=False):
@@ -78,11 +78,11 @@ def cycle_party(model,delta,reorder=False):
 def assign_party(model,cid,slot=None):
     p=list(model.party);active=model.active;set_active=slot is None
     if slot is None:slot=p.index(active) if active in p else 0
-    if not 0<=slot<4:raise ValueError('잘못된 파티 번호')
-    if slot>len(p):raise ValueError('앞 파티 칸부터 지정하세요')
+    if not 0<=slot<4:raise ValueError('无效的队伍编号')
+    if slot>len(p):raise ValueError('请从靠前的队伍位置开始指定')
     if cid in p:
         old=p.index(cid)
-        if slot==len(p):raise ValueError('이미 파티에 포함된 캐릭터')
+        if slot==len(p):raise ValueError('已在队伍中的角色')
         p[old],p[slot]=p[slot],p[old]
     elif slot==len(p):p.append(cid)
     else:p[slot]=cid
@@ -125,8 +125,8 @@ def restore_party(model,data,valid=None):
 
 def plan(manager,cid,skin,folders=None):
     folders=manager.get_folders(cid) if folders is None else folders
-    if len({original_name(p).casefold() for p in folders})!=len(folders):raise ValueError(f'{cid}: 중복 스킨 폴더')
-    if skin is not None and not any(original_name(p)==skin for p in folders):raise ValueError(f'{cid}: 스킨 없음')
+    if len({original_name(p).casefold() for p in folders})!=len(folders):raise ValueError(f'{cid}：皮肤文件夹重复')
+    if skin is not None and not any(original_name(p)==skin for p in folders):raise ValueError(f'{cid}：没有皮肤')
     return [(p,original_name(p) if original_name(p)==skin else DISABLED+original_name(p)) for p in folders if p.name!=(original_name(p) if original_name(p)==skin else DISABLED+original_name(p))]
 
 def commit(manager,model,selected,ops,before,update=None):
@@ -146,7 +146,7 @@ def commit(manager,model,selected,ops,before,update=None):
         try:
             if scoped is not None:scope.undo(scoped)
             else:TransactionManager.execute([(p.with_name(target),p.name) for p,target in ops],root=manager.mods_path)
-        except Exception as rollback:raise RuntimeError(f'저장 실패: {exc}; 폴더 복구 실패: {rollback}') from exc
+        except Exception as rollback:raise RuntimeError(f'保存失败：{exc}；文件夹恢复失败：{rollback}') from exc
         raise
     if scoped is not None:
         for cid,skin in selected.items():model.record((cid,before[cid]),(cid,skin),pending=cid in scoped.changed)
@@ -161,7 +161,7 @@ def commit(manager,model,selected,ops,before,update=None):
 
 def exclude_skin(manager,model,cid,skin):
     info=manager.db.data['characters'][cid]
-    if skin not in info['known_skins']:raise ValueError('삭제된 스킨')
+    if skin not in info['known_skins']:raise ValueError('已删除的皮肤')
     scope=getattr(manager,'scope',None)
     saved=scope.saved(cid) if scope is not None else None
     folders=manager.get_folders(cid) if saved is None else None
@@ -205,7 +205,7 @@ def global_change(manager,model,mode,*,ids=None):
             if not allowed:skipped+=1;continue
             skin=random.choice([n for n in allowed if n!=current] or allowed)
         elif mode=='default':skin=None
-        else:raise ValueError('알 수 없는 전역 작업')
+        else:raise ValueError('未知的全局操作')
         before[cid]=current;selected[cid]=skin
         if not restricted:ops.extend(plan(manager,cid,skin,folders))
     if mode=='mark':
@@ -254,7 +254,7 @@ def party_change(manager, model, ids, action, skin=None):
         elif action=='select':
             if target is not None and target not in allowed:skipped+=1;continue
             debug.pop(cid,None)
-        else:raise ValueError('알 수 없는 파티 작업')
+        else:raise ValueError('未知的队伍操作')
         before[cid]=old;selected[cid]=target
         if not restricted:ops.extend(plan(manager,cid,target,folders))
     if selected:

@@ -19,7 +19,7 @@ class PartySync:
     future: Future | None = None
     attempt: dict = field(default_factory=dict)
     last_result: str = ''
-    waiting_for: str = '게임 창과 파티 HUD 확인 대기'
+    waiting_for: str = '等待确认游戏窗口与队伍 HUD'
     cancelled: Event = field(default_factory=Event)
     stopped: bool = False
     shown: tuple | None = None

@@ -7,7 +7,7 @@ from pathlib import Path
 
 APP_NAME = 'GIMI Random Skin Manager'
 RESOURCE_ROOT = Path(__file__).resolve().parent
-TIMER_SCOPES = {'current': '온필드', 'party': '파티', 'all': '전체'}
+TIMER_SCOPES = {'current': '场上', 'party': '队伍', 'all': '全部'}
 HUD_CHANGE_DELAY_MIN_MS = 10
 HUD_CHANGE_DELAY_MAX_MS = 250
 HUD_CHANGE_DELAY_STEP_MS = 10
@@ -71,7 +71,7 @@ def parse_hud_change_delay(value):
         ms=int(match[1].ljust(2,'0'))*10
         if valid_hud_delay(ms):return ms
     low,high=(bound/1000 for bound in (HUD_CHANGE_DELAY_MIN_MS,HUD_CHANGE_DELAY_MAX_MS))
-    raise ValueError(f'{low:.2f}~{high:.2f}초 사이에서 0.01초 단위로 입력하세요.')
+    raise ValueError(f'{low:.2f}~{high:.2f} 秒之间，以 0.01 秒为单位输入。')
 
 
 def load_config(path):
@@ -80,7 +80,7 @@ def load_config(path):
         return dict(DEFAULT_CONFIG, game_executables=list(DEFAULT_CONFIG['game_executables']))
     data = json.loads(path.read_text(encoding='utf-8-sig'))
     if not isinstance(data, dict):
-        raise ValueError(f'설정 JSON 객체가 아닙니다: {path}')
+        raise ValueError(f'设置不是 JSON 对象：{path}')
     cfg = dict(DEFAULT_CONFIG, **data)
     cfg['package_only']=cfg['package_only'] is True
     cfg['overlay_hide_status_hotkeys']=cfg['overlay_hide_status_hotkeys'] is True
@@ -89,7 +89,7 @@ def load_config(path):
     cfg.pop('global_random_minutes',None)
     cfg.pop('party_apply_mode', None)
     if not isinstance(cfg['game_executables'], list) or not cfg['game_executables'] or not all(isinstance(x,str) and x for x in cfg['game_executables']):
-        raise ValueError(f'game_executables 설정 오류: {path}')
+        raise ValueError(f'game_executables 设置错误：{path}')
     # Preserve unknown user settings; reject malformed settings rather than silently overwrite.
     return cfg
 
